@@ -37,6 +37,7 @@ model User {
     id        String      @id @default(uuid()) // Use Auto Increment for ID
     username  String      @unique
     password  String?     // Nullable for users who sign up via external providers
+    passwordIsHashed Boolean @default(false)
     role      Role        @default(user)
     createdAt DateTime    @default(now())
     updatedAt DateTime    @updatedAt
@@ -44,6 +45,7 @@ model User {
     vevsChallenged Vev[] @relation("challenger")
     vevsChallengedBy Vev[] @relation("Challenged")
     vevsWon        Vev[] @relation("winner")
+    userAchievements UserAchievement[] @relation("UserToUserAchievement")
 
     externalAccounts ExternalAccount[]
 
@@ -64,4 +66,29 @@ model ExternalAccount {
     @@unique([provider, providerId])
     @@map("external_accounts")
     @@index([userId])
+}
+
+model Achievement {
+    id          String   @id @default(uuid()) // Use UUID for id as a string
+    key         String   @unique
+    name        String
+    description String
+    category    String
+    threshold   Int?
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+
+    userAchievements UserAchievement[]
+}
+
+model UserAchievement {
+    id             String      @id @default(uuid())
+    userId         String
+    achievementId  String
+    achievedAt     DateTime    @default(now())
+
+    user           User        @relation("UserToUserAchievement", fields: [userId], references: [id], onDelete: Cascade)
+    achievement    Achievement @relation(fields: [achievementId], references: [id])
+
+    @@unique([userId, achievementId])
 }

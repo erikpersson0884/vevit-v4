@@ -2,6 +2,7 @@ import { useAuthContext } from "../../contexts/authContext";
 import { useState, useEffect } from "react";
 import ActionPopupWindow from "../actionPopupWindow/ActionPopupWindow";
 import UpdateUserPopup from "../updateUserPopup/UpdateUserPopup";
+import AchievementPopup from "../achievementPopup/AchievementPopup";
 import { useUsersContext } from "../../contexts/usersContext";
 import './AuthPopup.css';
 import userAttributesIcon from '../../assets/user-attributes.svg';
@@ -16,6 +17,7 @@ enum PopupType {
     REGISTER = 'register',
     PROFILE = 'profile',
     UPDATE = 'update',
+    ACHIEVEMENTS = 'achievements',
 }
 
 const AuthPopup: React.FC = () => {
@@ -45,6 +47,7 @@ const AuthPopup: React.FC = () => {
                 <label htmlFor="username">Användarnamn</label>
                 <input
                     type="text"
+                    id="username"
                     name="username"
                     placeholder="Användarnamn"
                     value={username}
@@ -56,6 +59,7 @@ const AuthPopup: React.FC = () => {
                 <label htmlFor="password">Lösenord</label>
                 <input
                     type="password"
+                    id="password"
                     name="password"
                     placeholder="Lösenord"
                     value={password}
@@ -104,9 +108,9 @@ const AuthPopup: React.FC = () => {
                 className="auth-popup"
             >
                 {inputs()}
-                <p onClick={loginWithGamma}>Logga in med Gamma</p>
+                <button type="button" className="auth-link" onClick={loginWithGamma}>Logga in med Gamma</button>
 
-                <p>Har du inget konto? <span className="link" onClick={() => setPopupType(PopupType.REGISTER)}>Registrera</span></p>
+                <p>Har du inget konto? <button type="button" className="auth-link" onClick={() => setPopupType(PopupType.REGISTER)}>Registrera</button></p>
             </ActionPopupWindow>
         );
     }
@@ -130,6 +134,10 @@ const AuthPopup: React.FC = () => {
                 <button onClick={() => setPopupType(PopupType.UPDATE)}>
                     Uppdatera uppgifter
                     <img src={userAttributesIcon} alt="User Attributes" />
+                </button>
+                <button onClick={() => setPopupType(PopupType.ACHIEVEMENTS)}>
+                    Mina prestationer
+                    <span aria-hidden="true">★</span>
                 </button>
                 
                 { currentUser.isAdmin &&
@@ -166,7 +174,7 @@ const AuthPopup: React.FC = () => {
             acceptButtonDisabled={username === '' || password === ''}
         >
             {inputs()}
-            <p>Har du redan ett konto? <span className="link" onClick={() => setPopupType(PopupType.LOGIN)}>Logga in</span></p>
+            <p>Har du redan ett konto? <button type="button" className="auth-link" onClick={() => setPopupType(PopupType.LOGIN)}>Logga in</button></p>
         </ActionPopupWindow>
     );
 
@@ -177,6 +185,10 @@ const AuthPopup: React.FC = () => {
                 user={currentUser}
             />
         );
+    }
+
+    if (currentUser && popupType === PopupType.ACHIEVEMENTS && showAuthPopup) {
+        return <AchievementPopup userId={currentUser.id} onClose={handleClose} onBack={() => setPopupType(PopupType.PROFILE)} />;
     }
 
 

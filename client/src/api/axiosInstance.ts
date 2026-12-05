@@ -28,6 +28,11 @@ export const setAuthToken = (newToken: string): void => {
     }
 };
 
+export const clearAuthToken = (): void => {
+    delete api.defaults.headers.common['Authorization'];
+    localStorage.removeItem('authToken');
+};
+
 const token: string | null = localStorage.getItem('authToken');
 
 // Set the Authorization header if the token exists and is valid

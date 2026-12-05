@@ -133,7 +133,7 @@ describe("VevController", () => {
                 user: { id: mockUser1.id },
             } as any;
             const res = mockResponse();
-            expect(controller.updateVev(req, res)).rejects.toThrowError(NotAllowedToUpdateError);
+            await expect(controller.updateVev(req, res)).rejects.toThrowError(NotAllowedToUpdateError);
             expect(mockService.updateVev).not.toHaveBeenCalled();
         });
     })

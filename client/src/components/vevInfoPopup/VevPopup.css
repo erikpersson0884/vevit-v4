@@ -1,18 +1,22 @@
-.vev-info-popup {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
+.vev-info-popup { display: flex; flex-direction: column; gap: 20px; padding-top: 24px; }
 .vev-info-popup .open-update-vev-button {
-    background-color: inherit;
-
     position: absolute;
-    top: .5rem;
-    left: .5rem;
-
-    box-sizing: border-box;
-    width: fit-content;
-    padding: .2rem;
-    border-radius: 5rem;
+    top: 19px;
+    left: 19px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 7px;
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    background: #1a2129;
 }
+.open-update-vev-button img { width: 18px; height: 18px; }
+.vev-info-date { display: flex; align-items: center; gap: 12px; font-variant-numeric: tabular-nums; }
+.vev-info-date h2 { font-size: 1.65rem; letter-spacing: -0.04em; }
+.vev-info-time { padding: 6px 10px; border-radius: 7px; background: rgba(6, 182, 212, 0.12); color: #67e8f9; font-size: 0.85rem; font-weight: 700; }
+.selectedVev-item-names { font-size: 1.18rem; font-weight: 700; overflow-wrap: anywhere; }
+.selectedVev-item-names span:nth-child(2) { padding: 0 5px; color: #788b91; font-weight: 500; }
+.vev-reason { padding: 16px; border: 1px solid var(--border-color); border-radius: 10px; background: #0e1318; overflow-wrap: anywhere; }
+.vev-reason > span { display: block; margin-bottom: 8px; color: #98a7ad; font-size: 0.8rem; font-weight: 700; }

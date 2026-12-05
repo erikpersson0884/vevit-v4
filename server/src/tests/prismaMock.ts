@@ -37,7 +37,11 @@ const mockPrisma = {
 
       // --- sorting ---
       if (orderBy) {
-        const [field, direction] = Object.entries(orderBy)[0] as [keyof IVev, "asc" | "desc"];
+        const [sortField, sortValue] = Object.entries(orderBy)[0];
+        const field: keyof IVev = sortField === "challenger" ? "challengerId" : sortField === "challenged" ? "challengedId" : sortField as keyof IVev;
+        const direction = typeof sortValue === "object" && sortValue !== null
+          ? (sortValue as { username: "asc" | "desc" }).username
+          : sortValue as "asc" | "desc";
         result.sort((a, b) => {
           if (a[field]! < b[field]!) return direction === "asc" ? -1 : 1;
           if (a[field]! > b[field]!) return direction === "asc" ? 1 : -1;

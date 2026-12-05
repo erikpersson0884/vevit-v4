@@ -1,8 +1,7 @@
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useEffect, useRef, useCallback } from 'react';
 import vevApi from '../api/vevApi';
 
 import { useAuthContext } from './authContext';
-import { useUsersContext } from './usersContext';
 
 
 interface VevContextProps {
@@ -32,12 +31,8 @@ const VevContext = createContext<VevContextProps | undefined>(undefined);
 
 export const VevProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     const { currentUser } = useAuthContext();
-    const { getUserById } = useUsersContext();
-
-    const [loadingVevs, setLoadingVevs] = useState(false);
-    
+    const userId = currentUser?.id;
     const [ vevs, setVevs ] = useState<IVev[]>([]);
-    const [ filteredVevs, setFilteredVevs ] = useState<IVev[]>([]);
     const [ selectedVev, setSelectedVev ] = useState<IVev | null>(null);
 
     const [filters, setFilters] = useState<IFilterOptions>({
@@ -46,39 +41,11 @@ export const VevProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
     const [sortConfig, setSortConfig] = useState<sortOptions>({key: "time", order: "asc"});
 
-    const [ totalNumberOfVevs, setTotalNumberOfVevs ] = useState<number>(0);
-    const [ currentPage, setCurrentPage ] = useState<number>(0);
-    
-
-    const sortVevs = (
-        vevsToBeSorted: IVev[],
-        config: sortOptions
-    ): IVev[] => {
-        return [...vevsToBeSorted].sort((a, b) => {
-            if (config.key === "time") {
-                const diff = a.date.getTime() - b.date.getTime();
-                return config.order === "asc" ? diff : -diff;
-            }
-
-            let nameA = "";
-            let nameB = "";
-
-            if (config.key === "challenger") {
-                const userA = getUserById(a.challengerId);
-                const userB = getUserById(b.challengerId);
-                nameA = userA.username;
-                nameB = userB.username;
-            } else if (config.key === "challenged") {
-                const userA = getUserById(a.challengedId);
-                const userB = getUserById(b.challengedId);
-                nameA = userA.username;
-                nameB = userB.username;
-            }
-
-            const cmp = nameA.localeCompare(nameB, undefined, { sensitivity: "base" });
-            return config.order === "asc" ? cmp : -cmp;
-        });
-    };
+    const data = useRef<IVev[]>([]);
+    const nextPage = useRef(0);
+    const total = useRef<number | null>(null);
+    const loading = useRef(false);
+    const generation = useRef(0);
 
     const toggleSort = (key: sortingKeys) => {
         setSortConfig(prev => {
@@ -91,89 +58,54 @@ export const VevProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         });
     };
 
-    const filterVevs = (): void => {
-        let filtered = [...vevs];
-        const now = new Date();
-
-        if (filters.timeFilter === "past") {
-            filtered = filtered.filter(vev => vev.date < now);
-        } else if (filters.timeFilter === "future") {
-            filtered = filtered.filter(vev => vev.date >= now);
+    const loadPage = useCallback(async (reset: boolean) => {
+        if (reset) {
+            generation.current++;
+            data.current = [];
+            nextPage.current = 0;
+            total.current = null;
+            loading.current = false;
+            setVevs([]);
         }
-
-        if (filters.userFilter === "mine") {
-            filtered = filtered.filter(vev => vev.challengerId === currentUser?.id || vev.challengedId === currentUser?.id);
-        }
-
-        filtered = sortVevs(filtered, sortConfig);
-        setFilteredVevs(filtered);
-    };
-    
-    useEffect(() => { // update filteredVevs when filters, sortConfig or vevs change
-        filterVevs();
-    }, [filters, sortConfig, vevs, currentUser]);
-
-    useEffect(() => {
-        // Reset before fetching fresh data
-        setVevs([]);
-        setCurrentPage(0);
-        setTotalNumberOfVevs(0);
-        fetchVevs(0);
-    }, [filters, sortConfig]);
-
-
-    useEffect(() => { // also update selectedVev when all vevs change
-        if (selectedVev) {
-            const updatedSelectedVev = vevs.find(vev => vev.id === selectedVev.id) || null;
-            setSelectedVev(updatedSelectedVev);
-        }
-    }, [vevs]);
-
-
-    const fetchVevs = async (page: number = currentPage, limit?: number) => {
-        if (totalNumberOfVevs <= vevs.length && vevs.length !== 0) return; // all vevs already fetched
-        if (loadingVevs) return; // prevent multiple simultaneous fetches
-        console.log("fetching some vevs...");
-
-        setLoadingVevs(true);
-
+        if (loading.current || (total.current !== null && data.current.length >= total.current)) return;
+        const requestGeneration = generation.current;
+        const page = nextPage.current;
+        loading.current = true;
         try {
             const { vevs: newVevs, total: newTotal}: FetchVevsResponse = await vevApi.fetchVevs(
                 page, 
-                limit, 
+                undefined,
                 sortConfig.key, 
                 sortConfig.order, 
                 filters.timeFilter, 
-                filters.userFilter
+                userId ? filters.userFilter : "all"
             );
-            newVevs.forEach(vev => {
-                vev.date = new Date(vev.date); 
-            });
-            setVevs([
-                ...vevs,
-                ...newVevs.filter(newVev => !vevs.some(existingVev => existingVev.id === newVev.id))
-            ]);
-            setCurrentPage(currentPage+1);
-            setTotalNumberOfVevs(newTotal);
+            if (requestGeneration !== generation.current) return;
+            const existing = new Set(data.current.map(vev => vev.id));
+            data.current = [...data.current, ...newVevs.filter(vev => !existing.has(vev.id))
+                .map(vev => ({ ...vev, date: new Date(vev.date) }))];
+            setVevs(data.current);
+            setSelectedVev(selected => selected ? data.current.find(vev => vev.id === selected.id) ?? null : null);
+            nextPage.current = page + 1;
+            total.current = newVevs.length === 0 ? data.current.length : newTotal;
         } catch (error) {
             console.error('Error fetching vevs:', error);
         } finally {
-            setLoadingVevs(false);
+            if (requestGeneration === generation.current) loading.current = false;
         }
-    };
+    }, [filters, sortConfig, userId]);
 
-    React.useEffect(() => {
-        fetchVevs(0);
-    }, []);
+    useEffect(() => {
+        void loadPage(true);
+        return () => { generation.current++; };
+    }, [loadPage]);
 
-    const getVevById = (id: string): IVev | undefined => {
-        return vevs.find(vev => vev.id == id)
-    }
+    const fetchVevs = () => { void loadPage(false); };
 
     const createVev = async (challangedId: string, date: string, reason: string): Promise<boolean> => {
         try {
             await vevApi.createVev(challangedId, date, reason)
-            fetchVevs();
+            await loadPage(true);
             return true;
         } catch (error) {
             console.error('Error creating VEV:', error);
@@ -183,11 +115,11 @@ export const VevProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const updateVev = async (vevId: string, options: UpdateVevOptions): Promise<boolean> => {
         try {
-            const vevToUpdate = getVevById(vevId);
+            const vevToUpdate = data.current.find(vev => vev.id === vevId);
             if (!vevToUpdate) throw new Error("Tried to update a vev that did not exist");
 
             const success = await vevApi.updateVev(vevId, options);
-            fetchVevs();
+            await loadPage(true);
             return success;
         } catch (error) {
             console.error("Error updating VEV:", error);
@@ -201,6 +133,7 @@ export const VevProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     ): Promise<boolean> => {
         try {
             await vevApi.updateWinner(vevId, winnerId)
+            await loadPage(true);
             return true;
         }
         catch (error) {
@@ -212,7 +145,7 @@ export const VevProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const deleteVev = async (vevId: string) => {
         try {
             const success = await vevApi.deleteVev(vevId);
-            fetchVevs();
+            await loadPage(true);
             return success;
         } catch (error) {
             console.error('Error deleting VEV:', error);
@@ -223,7 +156,7 @@ export const VevProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return (
         <VevContext.Provider value={{ 
             vevs, 
-            filteredVevs, 
+            filteredVevs: vevs,
             fetchVevs,
             createVev,
             updateVev,

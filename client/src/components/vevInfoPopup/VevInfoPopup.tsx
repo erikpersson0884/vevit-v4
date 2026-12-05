@@ -10,7 +10,7 @@ import editIcon from '../../assets/edit.svg';
 
 
 interface VevInfoPopupProps {
-    openUpdatePopup: (event: any) => void;
+    openUpdatePopup: () => void;
 }
 
 const VevInfoPopup: React.FC<VevInfoPopupProps> = ({openUpdatePopup}) => {
@@ -42,8 +42,10 @@ const VevInfoPopup: React.FC<VevInfoPopupProps> = ({openUpdatePopup}) => {
                 </button>
             }
 
-            <h2>{vevDate}</h2>
-            <h3>{vevTime}</h3>
+            <div className="vev-info-date">
+                <h2>{vevDate}</h2>
+                <span className="vev-info-time">{vevTime}</span>
+            </div>
 
             <p className='selectedVev-item-names'>
                 <span className='name'>{challenger.username}</span>
@@ -62,10 +64,10 @@ const VevInfoPopup: React.FC<VevInfoPopupProps> = ({openUpdatePopup}) => {
                 </>
             )}
             { selectedVev.reason.length > 0 &&
-                <p>
-                    <span>Anledning: </span>
-                    <span>{selectedVev.reason}</span>
-                </p>
+                <div className="vev-reason">
+                    <span>Anledning:</span>
+                    <p>{selectedVev.reason}</p>
+                </div>
             }
         </PopupWindow>
     );

@@ -1,4 +1,4 @@
-FROM node:22-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 
@@ -22,5 +22,5 @@ RUN npx prisma generate
 # Build TypeScript
 RUN npm run build
 
-# Push Prisma schema to DB then start app
-CMD ["node", "dist/server.js"]
+# Apply migrations before starting the app
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/server.js"]

@@ -4,6 +4,7 @@ import { IUser } from '../models/IUser.js';
 import { IUserService } from '../models/services/IUserService.js';
 import { UserNotFoundError } from '../errors/UserNotFoundError.js';
 import { UserAlreadyExistsError } from '../errors/UserAlreadyExistsError.js';
+import bcrypt from "bcrypt";
 
 export class UserService implements IUserService {
     private prisma: PrismaClient;
@@ -52,7 +53,8 @@ export class UserService implements IUserService {
         const user: IUser = await this.prisma.user.create({
             data: {
                 username,
-                password,
+                password: await bcrypt.hash(password, 12),
+                passwordIsHashed: true,
             },
         });
         return user;
@@ -63,7 +65,7 @@ export class UserService implements IUserService {
 
         if (user) {
             user.username = newUsername || user.username;
-            user.password = newPassword || user.password;
+            user.password = newPassword ? await bcrypt.hash(newPassword, 12) : user.password;
             user.updatedAt = new Date();
 
             return this.prisma.user.update({
@@ -71,6 +73,7 @@ export class UserService implements IUserService {
                 data: {
                     username: user.username,
                     password: user.password,
+                    ...(newPassword ? { passwordIsHashed: true } : {}),
                     updatedAt: user.updatedAt,
                 },
             });
