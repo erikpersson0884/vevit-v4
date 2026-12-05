@@ -149,6 +149,10 @@ npm run build
 ```
 `npm test` runs both the backend and frontend suites once.
 
+The SonarQube workflow scans pushes to `main` for the `vevit` project. Configure
+the GitHub secrets `SONAR_TOKEN` and `SONAR_HOST_URL`; the SonarQube server must
+be reachable from GitHub-hosted runners.
+
 ### Achievements
 
 Open your profile in the top-right corner and select **Mina prestationer**.
