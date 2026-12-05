@@ -41,80 +41,92 @@ Three years later, on the 16:th of september 2025 vevIT version 4 was deployed a
 - Admin controls
 
 ## Screenshots
-<img src="./images/vevit-home.png" alt="Home page" style="height:20rem;" />
-<img src="./images/vevit-home-mobile.png" alt="Home page - mobile" style="height:20rem;" />
-<img src="./images/vevit-login-mobile.png" alt="Login popup - mobile" style="height:20rem;" />
-<img src="./images/vevit-vev-mobile.png" alt="Login popup - mobile" style="height:20rem;" />
+
+| Screenshot 1 | Screenshot 2 | Screenshot 3 |
+|---|---|---|
+|  ![Home page - mobile](./images/vevit-home-mobile.png) | ![Login popup - mobile](./images/vevit-vev-mobile.png)  | ![Login popup - mobile](./images/vevit-login-mobile.png) |
+
+| Screenshot 4 |
+|---|
+| ![Home page](./images/vevit-home.png) |
 
 
 # Getting started
 
 ## Installation
 
-1. Clone the repo
+### Requirements
+
+- Node.js 22 or newer and npm
+- Docker with Docker Compose v2.20 or newer
+
+### First-time setup
+
+1. Clone the repository:
     ```sh
     git clone https://github.com/erikpersson0884/vevit-v4
-    ```
-
-2. Install dependencies
-    ```
     cd vevit-v4
+    ```
 
+2. Create local environment files from the examples:
+    ```sh
+    cp client/.env.example client/.env
+    cp server/.env.example server/.env
+    ```
+   Replace `JWT_SECRET` with a long random value and fill in the Gamma OAuth
+   credentials. Register `http://localhost:3001/api/auth/gamma/callback` as
+   the Gamma redirect URI. The app can start without OAuth credentials, but
+   Gamma sign-in will not work until they are configured.
+
+3. Install dependencies and generate the Prisma client:
+    ```sh
     npm run setup
     ```
-3. Set environmental variables
 
-    In `./client/.env`
-    ```
-    VITE_BASE_URL=http://localhost:3001/api
-    ```
-
-    In `./server/.env`
-    ```
-    DATABASE_URL=postgresql://myuser:secretpassword@localhost:5432/mydb?schema=public
-
-    JWT_SECRET=your_jwt_secret
-    
-    GAMMA_CLIENT_ID=<your_gamma_client_id>
-    GAMMA_REDIRECT_URI=<your_gamma_redirect_uri>
-    GAMMA_CLIENT_SECRET=<your_gamma_client_secret>
-    ```
-4. Set up a development database
+4. Start the local PostgreSQL database:
     ```sh
-    cd server 
-
-    docker run --name vevit-v4 -e POSTGRES_PASSWORD=secretpassword -e POSTGRES_USER=myuser -e POSTGRES_DB=mydb -p 5432:5432 -d postgres
-
-    npx prisma migrate dev --name init
-
-    npx prisma generate
+    npm run db:up
     ```
 
+5. Create the database schema:
+    ```sh
+    cd server
+    npx prisma migrate dev --name init
+    cd ..
+    ```
+   This first command creates a migration under `server/prisma/migrations`.
+   Keep and commit that migration so other developers can run the same setup.
 
 ## Usage
-After installation, you simply run the application with a single command from root.
+Start the app from the repository root:
 ```sh 
 npm run dev
 ```
-This runs concurrently:
-- Database container (vevit-v4)
-- Backend server (server) in development mode
-- Frontend (client) in development mode
+This starts the local database (and waits until it is healthy), then runs the
+backend and frontend in development mode. The frontend is available at
+http://localhost:3000 and the API at http://localhost:3001.
 
-You can also run each part individually:
+Stop the database when you are finished; its data is preserved in a Docker
+volume:
 ```sh
-npm run server       # Starts backend only
-npm run client       # Starts frontend only
-npm run start-database   # Start DB only
-npm run stop-database    # Stop DB only
+npm run db:down
 ```
 
-For production:
+To run the backend or frontend separately, first start the database with
+`npm run db:up`, then use:
 ```sh
-npm run build        # Build backend and frontend
-cd server
-npm start            # Run production server
+npm run server
+npm run client
 ```
+
+Useful checks:
+```sh
+npm --prefix server test -- --run
+npm --prefix client test -- --run
+npm run build
+```
+
+For production, use the Docker Compose configuration in `docker-compose.yml`.
 
 
 # Contribute
@@ -155,6 +167,15 @@ Finally, a big thanks to all the people who encouraged and helped me along the w
 <img src="./images/neinei.svg" style="height:50px"/>
 
 
+
+# Authors
+
+<p align="center">
+  <img src="https://github.com/erikpersson0884.png?size=100" alt="Erik Persson" width="100" height="100" />
+  <br />
+  <strong><a href="https://github.com/erikpersson0884">Erik Persson</a></strong><br />
+  Creator &amp; Maintainer
+</p>
 
 
 <!--  CONFIG FOR README.md   -->
