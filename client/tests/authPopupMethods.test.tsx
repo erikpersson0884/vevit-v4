@@ -1,3 +1,4 @@
+import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -78,9 +79,11 @@ describe("login method selection", () => {
     it("keeps registration accessible and can return to the method selection", async () => {
         mocks.createUser.mockResolvedValue(true);
         render(<MemoryRouter><AuthPopup /></MemoryRouter>);
+        fireEvent.click(screen.getByRole("button", { name: /Logga in med vevIT/ }));
         fireEvent.click(screen.getByRole("button", { name: "Registrera" }));
         fireEvent.click(screen.getByRole("button", { name: "Tillbaka" }));
         expect(screen.getByRole("button", { name: /Logga in med Gamma/ })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: /Logga in med vevIT/ }));
         fireEvent.click(screen.getByRole("button", { name: "Registrera" }));
         fireEvent.change(screen.getByLabelText("Användarnamn"), { target: { value: "Alva" } });
         fireEvent.change(screen.getByLabelText("Lösenord"), { target: { value: "password" } });
