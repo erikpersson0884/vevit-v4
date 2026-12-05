@@ -77,7 +77,10 @@ Three years later, on the 16:th of september 2025 vevIT version 4 was deployed a
    credentials. Register the configured `GAMMA_REDIRECT_URI` with Gamma.
    Its hostname must match `frontend_url`: use `localhost` for both when
    accessing the app locally, or your LAN hostname for both when using another
-   device. The app can start without OAuth credentials, but Gamma sign-in will
+   device. Gamma sign-in redirects to that configured hostname before starting,
+   so the browser can retain the OAuth state cookie. The configured frontend
+   address must therefore be reachable by the device being used.
+   The app can start without OAuth credentials, but Gamma sign-in will
    not work until they are configured.
 
 3. Install dependencies and generate the Prisma client:
@@ -121,6 +124,10 @@ Three years later, on the 16:th of september 2025 vevIT version 4 was deployed a
    production database, even if that database is local.
 
 ## Usage
+When a Gamma nickname matches an existing vevIT username, Gamma sign-in asks
+for that account's vevIT password before linking. Accounts without a vevIT
+password cannot be linked this way.
+
 Start the app from the repository root:
 ```sh 
 npm run dev

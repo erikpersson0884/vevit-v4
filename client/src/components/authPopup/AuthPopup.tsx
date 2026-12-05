@@ -114,7 +114,6 @@ const AuthPopup: React.FC = () => {
                         <span className="auth-method-icon"><img src={vevitLogo} alt="" /></span>
                         <span><strong>Logga in med vevIT</strong><small>Använd ditt vevIT-konto</small></span>
                     </button>
-                    <p>Har du inget vevIT-konto? <button type="button" className="auth-link" onClick={() => setPopupType(PopupType.REGISTER)}>Registrera</button></p>
                 </div>
             </PopupWindow>
         );

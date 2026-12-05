@@ -21,6 +21,8 @@ export const CreateUserSchema = z.object({
     password: passwordSchema,
 });
 
+export const LinkGammaSchema = z.object({ password: passwordSchema });
+
 export const UpdateUserSchema = z.object({
     username: z.string().min(usernameMinLength).optional(),
     password: passwordSchema.optional(),

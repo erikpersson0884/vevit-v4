@@ -1,7 +1,8 @@
 import { AxiosResponse } from 'axios';
 import api from './axiosInstance';
 
-let exchangePromise: Promise<string> | null = null;
+type GammaExchange = { token: string } | { linkRequired: true; username: string };
+let exchangePromise: Promise<GammaExchange> | null = null;
 
 const authApi = {
     login: async (username: string, password: string): Promise<string> => {
@@ -15,13 +16,17 @@ const authApi = {
     loginWithGamma: (): void => {
         window.location.replace("/api/auth/gamma");
     },
-    exchangeGammaToken: (): Promise<string> => {
+    exchangeGammaToken: (): Promise<GammaExchange> => {
         if (!exchangePromise) {
-            exchangePromise = api.post<{ token: string }>("/auth/exchange")
-                .then(response => response.data.token)
+            exchangePromise = api.post<GammaExchange>("/auth/exchange")
+                .then(response => response.data)
                 .finally(() => { exchangePromise = null; });
         }
         return exchangePromise;
+    },
+    linkGammaAccount: async (password: string): Promise<string> => {
+        const response = await api.post<{ token: string }>("/auth/gamma/link", { password });
+        return response.data.token;
     },
 };
 

@@ -13,7 +13,8 @@ interface AuthContextType {
     showAuthPopup: boolean;
     setShowAuthPopup: React.Dispatch<React.SetStateAction<boolean>>;
     setAuthToken: (token: string) => void;
-    completeGammaLogin: () => Promise<void>;
+    completeGammaLogin: () => Promise<{ linkRequired: true; username: string } | null>;
+    linkGammaAccount: (password: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -77,13 +78,21 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
 
     const completeGammaLogin = async () => {
-        const token = await authApi.exchangeGammaToken();
+        const result = await authApi.exchangeGammaToken();
+        if ("linkRequired" in result) return result;
+        setAuthToken(result.token);
+        await getCurrentUser();
+        return null;
+    };
+
+    const linkGammaAccount = async (password: string) => {
+        const token = await authApi.linkGammaAccount(password);
         setAuthToken(token);
         await getCurrentUser();
     };
 
     return (
-        <AuthContext.Provider value={{ currentUser, isLoggedIn, login, logout, showAuthPopup, setShowAuthPopup, loginWithGamma, setAuthToken, completeGammaLogin }}>
+        <AuthContext.Provider value={{ currentUser, isLoggedIn, login, logout, showAuthPopup, setShowAuthPopup, loginWithGamma, setAuthToken, completeGammaLogin, linkGammaAccount }}>
             {children}
         </AuthContext.Provider>
     );

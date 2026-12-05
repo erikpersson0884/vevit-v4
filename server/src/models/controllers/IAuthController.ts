@@ -5,4 +5,5 @@ export default interface IAuthController {
     startGammaLogin: (req: Request, res: Response) => Promise<void>;
     handleGammaCallback: (req: Request, res: Response) => Promise<void>;
     exchangeGammaToken: (req: Request, res: Response) => void;
+    linkGammaAccount: (req: Request, res: Response) => Promise<void>;
 }

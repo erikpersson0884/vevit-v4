@@ -121,7 +121,7 @@ export class UserService implements IUserService {
     async createUserWithExternalAccount(provider: AuthProvider, providerId: string, username?: string): Promise<IUser> {
         if (username && await this.checkIfUsernameExists(username)) {
             throw new UserAlreadyExistsError(`User with username ${username} already exists`);
-        } // TODO: Implement a way for users to link a existing vevit account to their oauth account if a username like that already exists, must include a way to verify ownership of the vevit account (probably by asking them to login with their vevit credentials and then linking the accounts in the database)
+        }
 
         const user = await this.prisma.user.create({
             data: {
