@@ -30,7 +30,13 @@ function App() {
 
                 { isLoggedIn && <Route path='/user-management' element={ <UserManagement /> } />}
 
-                <Route path='/oauth/callback' element={<OAuthCallback />} />
+                <Route path='/oauth/callback' element={
+                    <>
+                        <MainPage />
+                        <VevPopup />
+                        <OAuthCallback />
+                    </>
+                } />
 
                 <Route path="*" element={<NotFoundPage />} />
             </Routes>

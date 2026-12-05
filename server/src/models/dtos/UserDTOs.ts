@@ -21,6 +21,8 @@ export const CreateUserSchema = z.object({
     password: passwordSchema,
 });
 
+export const LinkGammaSchema = z.object({ password: passwordSchema });
+
 export const UpdateUserSchema = z.object({
     username: z.string().min(usernameMinLength).optional(),
     password: passwordSchema.optional(),
@@ -39,6 +41,7 @@ export const UserResponseSchema = z.object({
 });
 
 export const UserResponseArraySchema = z.array(UserResponseSchema);
+export const CurrentUserResponseSchema = UserResponseSchema.extend({ gammaConnected: z.boolean() });
 
   
 export type UserResponseDTO = z.infer<typeof UserResponseSchema>;

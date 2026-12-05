@@ -2,7 +2,7 @@
 
 import { describe, it, beforeEach, expect, vi } from 'vitest';
 import { createUserController } from '../../../src/controllers/userController.js';
-import { UserResponseSchema, UserResponseArraySchema } from '../../../src/models/dtos/UserDTOs.js';
+import { UserResponseSchema, UserResponseArraySchema, CurrentUserResponseSchema } from '../../../src/models/dtos/UserDTOs.js';
 import { IUser } from '../../../src/models/IUser.js';
 import { sendValidatedResponse } from '../../../src/middleware/validateResponseMiddleware.js';
 import { UserNotFoundError } from '../../errors/UserNotFoundError.js';
@@ -35,6 +35,7 @@ describe('UserController', () => {
       createUser: vi.fn(),
       updateUser: vi.fn(),
       deleteUser: vi.fn(),
+      hasExternalAccount: vi.fn(),
     };
     userController = createUserController(mockService);
 
@@ -88,10 +89,12 @@ describe('UserController', () => {
   });
 
   describe('getCurrentUser', () => {
-    it('should return the currently authenticated user', () => {
-      userController.getCurrentUser(req, res);
-
-      expect(sendValidatedResponse).toHaveBeenCalledWith(res, UserResponseSchema, fakeUser);
+    it.each([true, false])('returns Gamma connection status %s for the authenticated user', async (gammaConnected) => {
+      mockService.hasExternalAccount.mockResolvedValue(gammaConnected);
+      await userController.getCurrentUser(req, res);
+      expect(mockService.hasExternalAccount).toHaveBeenCalledWith(fakeUser.id, "gamma");
+      expect(sendValidatedResponse).toHaveBeenCalledWith(res, CurrentUserResponseSchema, { ...fakeUser, gammaConnected });
+      expect(CurrentUserResponseSchema.parse({ ...fakeUser, gammaConnected })).toEqual(expect.objectContaining({ gammaConnected }));
     });
   });
 

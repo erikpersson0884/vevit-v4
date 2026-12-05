@@ -3,7 +3,7 @@ import { createUserService } from "../services/userService.js";
 import { IUserController } from "../models/controllers/IUserController.js";
 import { AuthenticatedRequest } from "../types/AuthenticatedRequest.js";
 import { IUser } from "../models/IUser.js";
-import { UserResponseSchema, UserResponseArraySchema } from '../models/dtos/UserDTOs.js';
+import { UserResponseSchema, UserResponseArraySchema, CurrentUserResponseSchema } from '../models/dtos/UserDTOs.js';
 import { sendValidatedResponse } from "../middleware/validateResponseMiddleware.js";
 import { MissingUserIDError } from "../errors/MissingUserIDError.js";
 import { UnauthorizedActionError } from "../errors/UnauthorizedActionError.js";
@@ -25,9 +25,10 @@ export const createUserController = (service = userService): IUserController => 
         else res.status(404).json({ error: `User with id ${userId} not found` });
     },
 
-    getCurrentUser: (req: AuthenticatedRequest, res: Response) => {
+    getCurrentUser: async (req: AuthenticatedRequest, res: Response) => {
         const user: IUser = req.user;
-        if (user) sendValidatedResponse(res, UserResponseSchema, user);
+        const gammaConnected = await service.hasExternalAccount(user.id, "gamma");
+        sendValidatedResponse(res, CurrentUserResponseSchema, { ...user, gammaConnected });
     },
 
     createUser: async (req: Request, res: Response) => {

@@ -12,9 +12,9 @@ export const userApi = {
         }
     },
 
-    getCurrentUser: async () => {
+    getCurrentUser: async (): Promise<Omit<ICurrentUser, 'isAdmin'> | null> => {
         try {
-            const response = await api.get('/user/me');
+            const response = await api.get<Omit<ICurrentUser, 'isAdmin'>>('/user/me');
             return response.data;
         }
         catch (error: unknown) {
