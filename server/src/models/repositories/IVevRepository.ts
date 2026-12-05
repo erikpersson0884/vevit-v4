@@ -4,10 +4,10 @@ export default interface VevRepository {
     findById(id: string): Promise<Vev | null>;
     countVevsByUserId(userId: string): Promise<number>;
     countAll(): Promise<number>;
-    countVevsWonByUserId(userId: string): Promise<number>;
+    countPastVevsWonByUserId(userId: string): Promise<number>;
     countVevsLostByUserId(userId: string): Promise<number>;
-    countVevsCreatedByUserId(userId: string): Promise<number>;
-    countVevsChallengedToUserId(userId: string): Promise<number>;
+    countPastVevsCreatedByUserId(userId: string): Promise<number>;
+    countPastVevsChallengedToUserId(userId: string): Promise<number>;
     
     findAllByUserId(userId: string): Promise<Vev[]>;
     findAllWhereUserIsChallenger(userId: string): Promise<Vev[]>;

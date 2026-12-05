@@ -15,6 +15,8 @@
         "db:down": "docker compose -f docker-compose.dev.yml down",
         "db:seed": "npm --prefix server run seed:dev",
         "db:reseed": "npm --prefix server run seed:reset --",
+        "achievement:award": "npm --prefix server run achievement:award --",
+        "achievement:award-all": "npm --prefix server run achievement:award-all --",
 
         "test-server": "cd server && npm run test",
         "test-client": "cd client && npm run test",

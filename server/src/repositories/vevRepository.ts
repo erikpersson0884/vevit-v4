@@ -10,12 +10,12 @@ export default class VevRepository implements IVevRepository {
         this.prisma = prismaClient;
     }
 
-    async countVevsCreatedByUserId(userId: string): Promise<number> {
-        return this.prisma.vev.count({ where: { challengerId: userId } });
+    async countPastVevsCreatedByUserId(userId: string): Promise<number> {
+        return this.prisma.vev.count({ where: { challengerId: userId, date: { lt: new Date() } } });
     }
 
-    async countVevsChallengedToUserId(userId: string): Promise<number> {
-        return this.prisma.vev.count({ where: { challengedId: userId } });
+    async countPastVevsChallengedToUserId(userId: string): Promise<number> {
+        return this.prisma.vev.count({ where: { challengedId: userId, date: { lt: new Date() } } });
     }
 
     async countVevsLostByUserId(userId: string): Promise<number> {
@@ -144,10 +144,9 @@ export default class VevRepository implements IVevRepository {
         return this.prisma.vev.delete({ where: { id } });
     }
 
-    async countVevsWonByUserId(userId: string): Promise<number> {
-        // Assuming "winnerId" is a field in Vev
+    async countPastVevsWonByUserId(userId: string): Promise<number> {
         return this.prisma.vev.count({
-            where: { winnerId: userId }
+            where: { winnerId: userId, date: { lt: new Date() } }
         });
     }
 }

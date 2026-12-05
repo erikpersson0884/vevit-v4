@@ -87,6 +87,8 @@ model UserAchievement {
     achievementId  String
     achievedAt     DateTime    @default(now())
 
-    user           User        @relation("UserToUserAchievement", fields: [userId], references: [id])
+    user           User        @relation("UserToUserAchievement", fields: [userId], references: [id], onDelete: Cascade)
     achievement    Achievement @relation(fields: [achievementId], references: [id])
+
+    @@unique([userId, achievementId])
 }

@@ -6,6 +6,9 @@ const mocks = vi.hoisted(() => ({
     usersCreate: vi.fn(),
     vevsFind: vi.fn(),
     vevsCreate: vi.fn(),
+    vevsCount: vi.fn(),
+    achievementsFind: vi.fn(),
+    userAchievementsCreate: vi.fn(),
     usersDelete: vi.fn(),
     vevsDelete: vi.fn(),
     accountsDelete: vi.fn(),
@@ -23,12 +26,14 @@ beforeEach(() => {
     vi.stubEnv("DATABASE_URL", "postgresql://test:test@localhost:5432/test");
     mocks.transaction.mockImplementation(async (callback) => callback({
         user: { findMany: mocks.usersFind, createMany: mocks.usersCreate, deleteMany: mocks.usersDelete },
-        vev: { findMany: mocks.vevsFind, createMany: mocks.vevsCreate, deleteMany: mocks.vevsDelete },
+        vev: { findMany: mocks.vevsFind, createMany: mocks.vevsCreate, count: mocks.vevsCount, deleteMany: mocks.vevsDelete },
+        achievement: { findMany: mocks.achievementsFind },
         externalAccount: { deleteMany: mocks.accountsDelete },
-        userAchievement: { deleteMany: mocks.userAchievementsDelete },
+        userAchievement: { createMany: mocks.userAchievementsCreate, deleteMany: mocks.userAchievementsDelete },
     }));
     mocks.usersFind.mockResolvedValue([]);
     mocks.vevsFind.mockResolvedValue([]);
+    mocks.achievementsFind.mockResolvedValue([]);
     mocks.hash.mockResolvedValue("hashed-demo-password");
 });
 
@@ -82,6 +87,39 @@ describe("development seed", () => {
         mocks.usersFind.mockResolvedValue(oldUsers);
         expect(await seedDevelopment()).toEqual({ users: 0, vevs: 20 });
         expect(mocks.usersCreate).not.toHaveBeenCalled();
+    });
+
+    it("awards only qualifying achievements to demo users and safely retries existing awards", async () => {
+        mocks.achievementsFind.mockResolvedValue([
+            { id: "first-booking", category: "book_vev", threshold: 1 },
+            { id: "first-win", category: "wins", threshold: 1 },
+            { id: "many-wins", category: "wins", threshold: 2 },
+            { id: "first-challenge", category: "challenged", threshold: 1 },
+        ]);
+        mocks.vevsCount.mockImplementation(({ where }) => {
+            const vevs: Array<{ challengerId: string; challengedId: string; winnerId: string | null; date: Date }> =
+                mocks.vevsCreate.mock.calls[0][0].data;
+            return vevs.filter(vev =>
+                vev.date < where.date.lt &&
+                (!where.challengerId || vev.challengerId === where.challengerId) &&
+                (!where.challengedId || vev.challengedId === where.challengedId) &&
+                (!where.winnerId || vev.winnerId === where.winnerId)).length;
+        });
+
+        await seedDevelopment();
+
+        expect(mocks.userAchievementsCreate).toHaveBeenCalledTimes(30);
+        expect(mocks.userAchievementsCreate.mock.calls.every(([args]) =>
+            args.skipDuplicates && args.data.length === 1 &&
+            ["first-booking", "first-win", "first-challenge"].includes(args.data[0].achievementId) &&
+            args.data[0].userId.startsWith("d0000000-0000-4000-8000-"))).toBe(true);
+        expect(mocks.vevsCreate.mock.invocationCallOrder[0]).toBeLessThan(mocks.userAchievementsCreate.mock.invocationCallOrder[0]);
+
+        mocks.usersFind.mockResolvedValue(mocks.usersCreate.mock.calls[0][0].data);
+        mocks.vevsFind.mockResolvedValue(mocks.vevsCreate.mock.calls[0][0].data);
+        await seedDevelopment();
+        expect(mocks.userAchievementsCreate).toHaveBeenCalledTimes(60);
+        expect(mocks.userAchievementsCreate.mock.calls.slice(30).every(([args]) => args.skipDuplicates)).toBe(true);
     });
 
     it("deletes all existing records inside the seed transaction when resetting", async () => {

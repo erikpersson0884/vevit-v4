@@ -5,7 +5,6 @@ import type { Achievement } from "../../../prisma/generated/prisma/client.js";
 const repository = {
     getAllAchievements: vi.fn(),
     getUserAchievements: vi.fn(),
-    hasUserAchievement: vi.fn(),
     awardAchievementToUser: vi.fn(),
 };
 const meetsCondition = vi.fn();
@@ -27,11 +26,10 @@ describe("achievement service", () => {
         expect(await service.getAchievementsForUser("user")).toEqual([{ userId: "user", achievementId: "first" }]);
     });
 
-    it("awards an eligible achievement only if it is not already awarded", async () => {
+    it("checks eligibility when a user's achievements are viewed", async () => {
         meetsCondition.mockResolvedValue(true);
-        repository.hasUserAchievement.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-        await service.checkAndAwardAchievements("user");
-        await service.checkAndAwardAchievements("user");
+        repository.getUserAchievements.mockResolvedValue([]);
+        await service.getAchievementsForUser("user");
         expect(meetsCondition).toHaveBeenCalledWith(achievement, "user");
         expect(repository.awardAchievementToUser).toHaveBeenCalledOnce();
         expect(repository.awardAchievementToUser).toHaveBeenCalledWith("user", "first");
@@ -40,7 +38,6 @@ describe("achievement service", () => {
     it("does not award an ineligible achievement", async () => {
         meetsCondition.mockResolvedValue(false);
         await service.checkAndAwardAchievements("user");
-        expect(repository.hasUserAchievement).not.toHaveBeenCalled();
         expect(repository.awardAchievementToUser).not.toHaveBeenCalled();
     });
 });

@@ -11,22 +11,13 @@ export class AchievementRepository implements IAchievementsRepository {
     }
 
     async awardAchievementToUser(userId: string, achievementId: string): Promise<void> {
-        await this.prisma.userAchievement.create({
-            data: {
+        await this.prisma.userAchievement.createMany({
+            data: [{
                 userId,
                 achievementId,
-            },
+            }],
+            skipDuplicates: true,
         });
-    }
-
-    async hasUserAchievement(userId: string, achievementId: string): Promise<boolean> {
-        const record = await this.prisma.userAchievement.findFirst({
-            where: {
-                userId: userId,
-                achievementId: achievementId,
-            },
-        });
-        return record !== null;
     }
 
     async getAllAchievements(): Promise<Achievement[]> {

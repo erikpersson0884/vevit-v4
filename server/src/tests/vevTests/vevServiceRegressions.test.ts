@@ -28,7 +28,7 @@ const prisma = {
         count: vi.fn(),
     },
     achievement: { findMany: vi.fn() },
-    userAchievement: { findFirst: vi.fn(), create: vi.fn() },
+    userAchievement: { createMany: vi.fn() },
     $transaction: vi.fn(),
 };
 const service = new VevService(prisma as unknown as PrismaClient);
@@ -40,6 +40,7 @@ beforeEach(() => {
     prisma.vev.create.mockResolvedValue(vev);
     prisma.vev.update.mockImplementation(({ data }) => Promise.resolve({ ...vev, ...data }));
     prisma.$transaction.mockImplementation(callback => callback(prisma));
+    prisma.achievement.findMany.mockResolvedValue([]);
 });
 
 describe("booking integrity", () => {
@@ -57,16 +58,30 @@ describe("booking integrity", () => {
     it("creates a booking and awards eligible achievements in the same transaction", async () => {
         prisma.achievement.findMany.mockResolvedValue([{ id: "first", category: "book_vev", threshold: 1 }]);
         prisma.vev.count.mockResolvedValue(1);
-        prisma.userAchievement.findFirst.mockResolvedValue(null);
         await expect(service.createVev(participant, otherParticipant, vev.date, "")).resolves.toEqual(vev);
         expect(prisma.$transaction).toHaveBeenCalledOnce();
-        expect(prisma.userAchievement.create).toHaveBeenCalledWith({
-            data: { userId: participant, achievementId: "first" },
+        expect(prisma.userAchievement.createMany).toHaveBeenCalledWith({
+            data: [{ userId: participant, achievementId: "first" }],
+            skipDuplicates: true,
         });
     });
 
     it("allows a participant to win a past booking", async () => {
         await expect(service.setVevWinner(vev.id, participant)).resolves.toMatchObject({ winnerId: participant });
+    });
+
+    it.each(["winner endpoint", "general update"])("checks win achievements after %s", async (method) => {
+        prisma.achievement.findMany.mockResolvedValue([{ id: "win", category: "wins", threshold: 1 }]);
+        prisma.vev.count.mockImplementation(({ where }) => Promise.resolve(where.winnerId === participant ? 1 : 0));
+        if (method === "winner endpoint") {
+            await service.setVevWinner(vev.id, participant);
+        } else {
+            await service.updateVev(vev.id, undefined, participant);
+        }
+        expect(prisma.userAchievement.createMany).toHaveBeenCalledWith({
+            data: [{ userId: participant, achievementId: "win" }],
+            skipDuplicates: true,
+        });
     });
 
     it("does not allow moving a completed booking into the future while retaining its winner", async () => {

@@ -107,7 +107,8 @@ Three years later, on the 16:th of september 2025 vevIT version 4 was deployed a
    Viktor, Nora, Hugo, Linn and Arvid) and 20 past and upcoming vevs. Their
    shared password is `vevit-demo`; these accounts are for local development
    only. Rerunning the command adds only missing sample records and does not
-   overwrite existing data.
+   overwrite existing data. The seed also awards demo users any achievements
+   they qualify for based on their completed vevs.
 
    To replace all development data with fresh sample data:
    ```sh
@@ -147,6 +148,42 @@ npm test
 npm run build
 ```
 `npm test` runs both the backend and frontend suites once.
+
+### Achievements
+
+Open your profile in the top-right corner and select **Mina prestationer**.
+Match milestones count vevs whose date has passed, whether or not a winner
+was recorded. Achievements are checked when you view them and when a vev is
+created or updated; earned achievements remain even if a result changes.
+Achievement definitions are installed by the database migrations.
+The challenger milestone is awarded after 100 completed vevs; awards already
+earned under the previous 50-vev threshold are retained.
+
+For local development, manually award one achievement or the entire catalog
+to an existing username:
+```sh
+npm run achievement:award -- "Alva" WIN_1_VEV
+npm run achievement:award-all -- "Alva"
+```
+These commands require `NODE_ENV=development` and a local database. They
+award achievements regardless of vev history, skip awards already earned,
+and keep the awards permanently, just like normal awards. They modify the
+configured database, so never use them against production data.
+
+To customize icons, add image files to `client/src/assets/achievement-icons/`
+named after the achievement key, for example `WIN_1_VEV.png` or
+`CHALLANGE_1_OPPONENT.svg` (the spelling matches the existing key). Supported
+formats are SVG, PNG, WebP, JPG, and JPEG; if several exist for the same key,
+they are chosen in that order. Remove an existing icon if you want to replace it
+with a file of a lower-priority format.
+The [achievement migration](server/prisma/migrations/20261205122540_achievements/migration.sql)
+lists the keys, except that `CHALLANGE_50_OPPONENTS` was renamed to
+`CHALLANGE_100_OPPONENTS`. Rebuild the frontend to include new icons.
+Missing or unreadable icons use `fallback.svg`.
+
+Run `npx prisma migrate deploy` from `server/` after updating. The achievement
+integrity migration removes duplicate awards while retaining the earliest one;
+back up existing databases before applying migrations.
 
 ### Existing databases and password migration
 

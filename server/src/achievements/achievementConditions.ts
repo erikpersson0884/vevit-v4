@@ -8,17 +8,17 @@ export async function meetsAchievementCondition(
     vevRepo: IVevRepository = new VevRepository()
 ): Promise<boolean> {
     if (achievement.category === "book_vev") {
-        const bookedVevs = await vevRepo.countVevsCreatedByUserId(userId);
-        return achievement.threshold !== null && bookedVevs >= achievement.threshold;
+        const completedVevs = await vevRepo.countPastVevsCreatedByUserId(userId);
+        return achievement.threshold !== null && completedVevs >= achievement.threshold;
     }
 
     if (achievement.category === "challenged") {
-        const challengedCount = await vevRepo.countVevsChallengedToUserId(userId);
+        const challengedCount = await vevRepo.countPastVevsChallengedToUserId(userId);
         return achievement.threshold !== null && challengedCount >= achievement.threshold;
     }
 
     if (achievement.category === "wins") {
-        const wins = await vevRepo.countVevsWonByUserId(userId);
+        const wins = await vevRepo.countPastVevsWonByUserId(userId);
         return achievement.threshold !== null && wins >= achievement.threshold;
     }
 

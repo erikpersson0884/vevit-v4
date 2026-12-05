@@ -20,14 +20,8 @@ export class AchievementService implements IAchievementService {
     }
 
     async getAchievementsForUser(userId: string): Promise<UserAchievement[]> {
+        await this.checkAndAwardAchievements(userId);
         return this.achievementRepository.getUserAchievements(userId);
-    }
-
-    private async awardAchievement(userId: string, achievementId: string): Promise<void> {
-        const hasAchievement = await this.achievementRepository.hasUserAchievement(userId, achievementId);
-        if (!hasAchievement) {
-            await this.achievementRepository.awardAchievementToUser(userId, achievementId);
-        }
     }
 
     async checkAndAwardAchievements(userId: string): Promise<void> {
@@ -35,7 +29,7 @@ export class AchievementService implements IAchievementService {
 
         for (const achievement of achievements) {
             if (await this.meetsCondition(achievement, userId)) {
-                await this.awardAchievement(userId, achievement.id);
+                await this.achievementRepository.awardAchievementToUser(userId, achievement.id);
             }
 
         }

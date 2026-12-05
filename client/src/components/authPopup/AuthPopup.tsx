@@ -2,6 +2,7 @@ import { useAuthContext } from "../../contexts/authContext";
 import { useState, useEffect } from "react";
 import ActionPopupWindow from "../actionPopupWindow/ActionPopupWindow";
 import UpdateUserPopup from "../updateUserPopup/UpdateUserPopup";
+import AchievementPopup from "../achievementPopup/AchievementPopup";
 import { useUsersContext } from "../../contexts/usersContext";
 import './AuthPopup.css';
 import userAttributesIcon from '../../assets/user-attributes.svg';
@@ -16,6 +17,7 @@ enum PopupType {
     REGISTER = 'register',
     PROFILE = 'profile',
     UPDATE = 'update',
+    ACHIEVEMENTS = 'achievements',
 }
 
 const AuthPopup: React.FC = () => {
@@ -133,6 +135,10 @@ const AuthPopup: React.FC = () => {
                     Uppdatera uppgifter
                     <img src={userAttributesIcon} alt="User Attributes" />
                 </button>
+                <button onClick={() => setPopupType(PopupType.ACHIEVEMENTS)}>
+                    Mina prestationer
+                    <span aria-hidden="true">★</span>
+                </button>
                 
                 { currentUser.isAdmin &&
                     <Link to="/user-management">
@@ -179,6 +185,10 @@ const AuthPopup: React.FC = () => {
                 user={currentUser}
             />
         );
+    }
+
+    if (currentUser && popupType === PopupType.ACHIEVEMENTS && showAuthPopup) {
+        return <AchievementPopup userId={currentUser.id} onClose={handleClose} onBack={() => setPopupType(PopupType.PROFILE)} />;
     }
 
 

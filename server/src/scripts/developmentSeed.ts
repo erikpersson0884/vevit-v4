@@ -1,5 +1,10 @@
 import bcrypt from "bcrypt";
+import { meetsAchievementCondition } from "../achievements/achievementConditions.js";
 import prisma from "../lib/prisma.js";
+import AchievementRepository from "../repositories/achievementRepository.js";
+import VevRepository from "../repositories/vevRepository.js";
+import AchievementService from "../services/achievementService.js";
+import { assertDevelopmentDatabase } from "./developmentDatabase.js";
 
 const userIds = Array.from({ length: 10 }, (_, index) =>
     `d0000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`);
@@ -11,13 +16,7 @@ const reasons = ["Vänskaplig utmaning", "En klassisk duell", "Dags för revansc
 const demoPassword = "vevit-demo";
 
 export async function seedDevelopment(options: { reset?: boolean } = {}): Promise<{ users: number; vevs: number }> {
-    if (process.env.NODE_ENV !== "development") {
-        throw new Error("Development seed requires NODE_ENV=development.");
-    }
-    const url = new URL(process.env.DATABASE_URL!);
-    if (!["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) {
-        throw new Error("Development seed only supports a local database.");
-    }
+    assertDevelopmentDatabase();
 
     return prisma.$transaction(async tx => {
         if (options.reset) {
@@ -81,6 +80,16 @@ export async function seedDevelopment(options: { reset?: boolean } = {}): Promis
             }];
         });
         if (vevs.length > 0) await tx.vev.createMany({ data: vevs });
+
+        const vevRepository = new VevRepository(tx);
+        const achievementService = new AchievementService(
+            new AchievementRepository(tx),
+            (achievement, userId) => meetsAchievementCondition(achievement, userId, vevRepository),
+        );
+        for (const userId of userIds) {
+            await achievementService.checkAndAwardAchievements(userId);
+        }
+
         return { users: missingUserIds.length, vevs: vevs.length };
     }, { timeout: 60000 });
 }

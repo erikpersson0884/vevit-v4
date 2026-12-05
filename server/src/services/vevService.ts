@@ -23,6 +23,18 @@ export class VevService implements IVevService {
         this.prisma = prismaClient;
     }
 
+    private async awardAchievements(tx: Prisma.TransactionClient, vev: IVev): Promise<void> {
+        const vevRepository = new VevRepository(tx);
+        const achievementService = new AchievementService(
+            new AchievementRepository(tx),
+            (achievement, userId) => meetsAchievementCondition(achievement, userId, vevRepository),
+        );
+        await achievementService.checkAndAwardAchievements(vev.challengerId);
+        if (vev.challengedId !== vev.challengerId) {
+            await achievementService.checkAndAwardAchievements(vev.challengedId);
+        }
+    }
+
     public async checkIfUserInVev(userId: string, vevId: string): Promise<boolean> {
         const vev = await this.prisma.vev.findUnique({
             where: { id: vevId },
@@ -97,13 +109,7 @@ export class VevService implements IVevService {
                     reason
                 }
             });
-            const vevRepository = new VevRepository(tx);
-            const achievementService = new AchievementService(
-                new AchievementRepository(tx),
-                (achievement, userId) => meetsAchievementCondition(achievement, userId, vevRepository),
-            );
-            await achievementService.checkAndAwardAchievements(challengerId);
-            await achievementService.checkAndAwardAchievements(challengedId);
+            await this.awardAchievements(tx, newVev);
             return newVev;
         });
     }
@@ -128,16 +134,14 @@ export class VevService implements IVevService {
                 this.validateWinner(vev, winnerId === undefined ? vev.winnerId : winnerId, date);
             }
         }
-        const updatedVev = await this.prisma.vev.update({
-            where: { id },
-            data: {
-                date,
-                winnerId,
-                reason
-            }
+        return this.prisma.$transaction(async tx => {
+            const updatedVev = await tx.vev.update({
+                where: { id },
+                data: { date, winnerId, reason },
+            });
+            await this.awardAchievements(tx, updatedVev);
+            return updatedVev;
         });
-    
-        return updatedVev;
     }
 
     private validateWinner(vev: IVev, winnerId: string | null, date?: Date): void {
@@ -156,16 +160,17 @@ export class VevService implements IVevService {
         }
         this.validateWinner(vev, winnerId);
 
-        const updatedVev = await this.prisma.vev.update({
-            where: { id },
-            data: {
-                winnerId
+        return this.prisma.$transaction(async tx => {
+            const updatedVev = await tx.vev.update({
+                where: { id },
+                data: { winnerId },
+            });
+            if (updatedVev.winnerId !== winnerId) {
+                throw new UpdateFailedError(`Failed to update Vev with id ${id} to set winnerId to ${winnerId}`);
             }
+            await this.awardAchievements(tx, updatedVev);
+            return updatedVev;
         });
-        if (updatedVev.winnerId !== winnerId) {
-            throw new UpdateFailedError(`Failed to update Vev with id ${id} to set winnerId to ${winnerId}`);
-        }
-        return updatedVev;
     }
 
 
