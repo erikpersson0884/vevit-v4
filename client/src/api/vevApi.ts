@@ -71,9 +71,9 @@ export const vevApi = {
     ): Promise<boolean> => {
         try {
             const body: Record<string, string | null> = {};
-            if (date) body.date = date.toISOString();
-            if (winnerId) body.winnerId = winnerId;
-            if (reason) body.reason = reason;
+            if (date !== undefined) body.date = date.toISOString();
+            if (winnerId !== undefined) body.winnerId = winnerId;
+            if (reason !== undefined && reason !== null) body.reason = reason;
 
             const response = await api.patch(`/vev/${vevId}`, body);
             return response.status === 200;

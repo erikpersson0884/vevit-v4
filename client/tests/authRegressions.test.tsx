@@ -5,9 +5,13 @@ import api, { setAuthToken } from "../src/api/axiosInstance";
 import { AuthProvider, useAuthContext } from "../src/contexts/authContext";
 import OAuthCallback from "../src/pages/OAuthCallback/OAuthCallback";
 import userApi from "../src/api/userApi";
+import authApi from "../src/api/authApi";
 
 vi.mock("../src/api/userApi", () => ({
     default: { getCurrentUser: vi.fn() },
+}));
+vi.mock("../src/api/authApi", () => ({
+    default: { exchangeGammaToken: vi.fn() },
 }));
 
 const user = {
@@ -31,6 +35,7 @@ beforeEach(() => {
     localStorage.clear();
     delete api.defaults.headers.common.Authorization;
     vi.mocked(userApi.getCurrentUser).mockResolvedValue({ ...user });
+    vi.mocked(authApi.exchangeGammaToken).mockResolvedValue(token);
 });
 
 afterEach(() => {
@@ -42,7 +47,7 @@ afterEach(() => {
 
 describe("authentication state", () => {
     it("loads the current user after receiving a Gamma callback token", async () => {
-        window.history.replaceState({}, "", `/oauth/callback?token=${token}`);
+        window.history.replaceState({}, "", "/oauth/callback");
         render(
             <AuthProvider>
                 <BrowserRouter>

@@ -57,7 +57,7 @@ Three years later, on the 16:th of september 2025 vevIT version 4 was deployed a
 
 ### Requirements
 
-- Node.js 22 or newer and npm
+- Node.js 24.15 or newer in the Node 24 release line, and npm
 - Docker with Docker Compose v2.20 or newer
 
 ### First-time setup
@@ -74,9 +74,11 @@ Three years later, on the 16:th of september 2025 vevIT version 4 was deployed a
     cp server/.env.example server/.env
     ```
    Replace `JWT_SECRET` with a long random value and fill in the Gamma OAuth
-   credentials. Register `http://localhost:3001/api/auth/gamma/callback` as
-   the Gamma redirect URI. The app can start without OAuth credentials, but
-   Gamma sign-in will not work until they are configured.
+   credentials. Register the configured `GAMMA_REDIRECT_URI` with Gamma.
+   Its hostname must match `frontend_url`: use `localhost` for both when
+   accessing the app locally, or your LAN hostname for both when using another
+   device. The app can start without OAuth credentials, but Gamma sign-in will
+   not work until they are configured.
 
 3. Install dependencies and generate the Prisma client:
     ```sh
@@ -88,14 +90,13 @@ Three years later, on the 16:th of september 2025 vevIT version 4 was deployed a
     npm run db:up
     ```
 
-5. Create the database schema:
+5. Apply the database migrations:
     ```sh
     cd server
-    npx prisma migrate dev --name init
+    npx prisma migrate deploy
     cd ..
     ```
-   This first command creates a migration under `server/prisma/migrations`.
-   Keep and commit that migration so other developers can run the same setup.
+   For an existing database, follow the upgrade instructions below instead.
 
 ## Usage
 Start the app from the repository root:
@@ -121,12 +122,66 @@ npm run client
 
 Useful checks:
 ```sh
-npm --prefix server test -- --run
-npm --prefix client test -- --run
+npm test
 npm run build
 ```
+`npm test` runs both the backend and frontend suites once.
 
-For production, use the Docker Compose configuration in `docker-compose.yml`.
+### Existing databases and password migration
+
+Back up the database and stop the application before upgrading. Existing
+passwords were stored in plaintext; the upgraded application accepts only
+hashed passwords. Do not start it until the following steps are complete.
+
+1. Compare the existing schema with the initial migration in
+   `server/prisma/migrations/20261205122538_init/migration.sql`. If it differs,
+   reconcile the differences before continuing; marking an incompatible
+   database as baselined will not change its schema.
+2. From `server/`, run the following against the existing database:
+   ```sh
+   npx prisma migrate resolve --applied 20261205122538_init
+   npx prisma migrate deploy
+   npm run prisma:generate --prefix ..
+   npm run migrate:passwords
+   ```
+   If Prisma reports that the initial migration is already applied, omit the
+   `migrate resolve` command. The password migration is transactional and can
+   be rerun safely. It refuses passwords over 72 UTF-8 bytes because bcrypt
+   would truncate them. If this happens, have an administrator securely set
+   those users' database passwords to temporary values of at most 72 bytes
+   while the application is stopped, then rerun the migration. The affected
+   users should change their temporary passwords after signing in.
+3. Restart the application and verify a password login and a Gamma login.
+   Rotate `JWT_SECRET` if it was previously shared or used with the example
+   value; doing so signs out existing sessions.
+
+### Production
+
+Copy `.env.production.example` to a secure location, fill in the values, and
+provide it to Compose with `--env-file`. The password in `DATABASE_URL` must
+match `POSTGRES_PASSWORD` and be URL-encoded if it contains special
+characters. Keep the file out of version control.
+
+```sh
+docker compose --env-file /path/to/production.env up -d --build
+```
+
+The backend applies committed migrations before starting. Configure HTTPS at
+your reverse proxy: production OAuth cookies require HTTPS. The public
+`FRONTEND_URL` and `GAMMA_REDIRECT_URI` must use the same hostname. For an
+existing production database, baseline it and migrate passwords as described
+above before allowing traffic. After backing up the database, stopping the
+application, and comparing the existing schema as described above, use:
+
+```sh
+docker compose --env-file /path/to/production.env up -d db
+docker compose --env-file /path/to/production.env build backend
+docker compose --env-file /path/to/production.env run --rm --no-deps backend npx prisma migrate resolve --applied 20261205122538_init
+docker compose --env-file /path/to/production.env run --rm --no-deps backend npx prisma migrate deploy
+docker compose --env-file /path/to/production.env run --rm --no-deps backend npm run migrate:passwords
+```
+
+Omit `migrate resolve` if the initial migration is already applied.
 
 
 # Contribute

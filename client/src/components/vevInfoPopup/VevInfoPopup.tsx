@@ -10,7 +10,7 @@ import editIcon from '../../assets/edit.svg';
 
 
 interface VevInfoPopupProps {
-    openUpdatePopup: (event: any) => void;
+    openUpdatePopup: () => void;
 }
 
 const VevInfoPopup: React.FC<VevInfoPopupProps> = ({openUpdatePopup}) => {

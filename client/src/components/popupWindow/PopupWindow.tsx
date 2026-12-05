@@ -6,7 +6,7 @@ import closeIcon from '../../assets/close.svg';
 interface PopupWindowProps {
     children: React.ReactNode;
     isOpen: boolean;
-    onClose: () => any;
+    onClose: () => void;
 
     title?: string;
 

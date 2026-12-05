@@ -3,10 +3,10 @@ import { v4 as uuidv4 } from 'uuid';
 import prismaClient from "../lib/prisma.js";
 import { createUserService } from './userService.js';
 import { IUserService } from '../models/services/IUserService.js';
-import { PrismaClient, Vev } from "../../prisma/generated/prisma/client.js";
+import { PrismaClient, Prisma } from "../../prisma/generated/prisma/client.js";
 import { UserNotFoundError } from '../errors/UserNotFoundError.js';
 import { NotAllowedToUpdateError } from '../errors/NotAllowedToUpdateError.js';
-import { IVevService } from '../models/services/IVevService.js';
+import { IVevService, VevFilter } from '../models/services/IVevService.js';
 import { VevNotFoundError } from '../errors/VevNotFoundError.js';
 import { UpdateFailedError } from '../errors/UpdateFailedError.js';
 
@@ -31,35 +31,39 @@ export class VevService implements IVevService {
     }
 
 
-    public async getVevsPaginated(
-        skip: number = 0, 
-        take: number = 20, // default page size
-        orderBy?: { field: "date" | "challengerId" | "challengedId", direction: "asc" | "desc" },
-        filterBy: { timeFilter: "all" | "future" | "past", userFilter: "all" | "mine", userId: string | undefined } = { timeFilter: "all", userFilter: "all", userId: undefined }
-    ): Promise<IVev[]> {
+    private buildWhere(filterBy: VevFilter): Prisma.VevWhereInput {
         if (filterBy.userFilter === "mine" && !filterBy.userId) throw new Error("userId must be provided when filterUser is 'mine'");
-
-        return await this.prisma.vev.findMany({
-            skip,
-            take,
-            ...(orderBy ? { orderBy: { [orderBy.field]: orderBy.direction } } : {}),
-            where: {
+        return {
             AND: [
                 filterBy.timeFilter === "future" ? { date: { gte: new Date() } } : {},
                 filterBy.timeFilter === "past" ? { date: { lt: new Date() } } : {},
                 filterBy.userFilter === "mine" && filterBy.userId ? {
-                OR: [
-                    { challengerId: filterBy.userId },
-                    { challengedId: filterBy.userId }
-                ]
-                } : {}
-            ]
-            }
+                    OR: [{ challengerId: filterBy.userId }, { challengedId: filterBy.userId }]
+                } : {},
+            ],
+        };
+    }
+
+    public async getVevsPaginated(
+        skip: number = 0, 
+        take: number = 20, // default page size
+        orderBy?: { field: "date" | "challengerId" | "challengedId", direction: "asc" | "desc" },
+        filterBy: VevFilter = { timeFilter: "all", userFilter: "all", userId: undefined }
+    ): Promise<IVev[]> {
+        return await this.prisma.vev.findMany({
+            skip,
+            take,
+            ...(orderBy ? {
+                orderBy: orderBy.field === "date"
+                    ? { date: orderBy.direction }
+                    : { [orderBy.field === "challengerId" ? "challenger" : "challenged"]: { username: orderBy.direction } },
+            } : {}),
+            where: this.buildWhere(filterBy),
         });
     }
 
-    public async getTotalNumberOfVevs(): Promise<number> {
-        return await this.prisma.vev.count();
+    public async getTotalNumberOfVevs(filterBy: VevFilter = { timeFilter: "all", userFilter: "all", userId: undefined }): Promise<number> {
+        return await this.prisma.vev.count({ where: this.buildWhere(filterBy) });
     }
 
     public async createVev(
@@ -70,8 +74,8 @@ export class VevService implements IVevService {
     ): Promise<IVev> {
 
         if (
-            !this.userService.checkIfUserIdExists(challengerId) || 
-            !this.userService.checkIfUserIdExists(challengedId)
+            !(await this.userService.checkIfUserIdExists(challengerId)) ||
+            !(await this.userService.checkIfUserIdExists(challengedId))
         ) {
             throw new UserNotFoundError("Tried to create vev with non-existing user id, " + challengerId + " or " + challengedId);
         }
@@ -100,10 +104,17 @@ export class VevService implements IVevService {
     public async updateVev(
         id: string, 
         date?: Date,
-        winnerId?: string,
+        winnerId?: string | null,
         reason?: string
     ): Promise<IVev | null> 
     {
+        if (winnerId !== undefined || date !== undefined) {
+            const vev = await this.getVevById(id);
+            if (!vev) throw new VevNotFoundError(`Vev with id ${id} not found`);
+            if (winnerId !== undefined || (date !== undefined && vev.winnerId !== null)) {
+                this.validateWinner(vev, winnerId === undefined ? vev.winnerId : winnerId, date);
+            }
+        }
         const updatedVev = await this.prisma.vev.update({
             where: { id },
             data: {
@@ -116,23 +127,21 @@ export class VevService implements IVevService {
         return updatedVev;
     }
 
+    private validateWinner(vev: IVev, winnerId: string | null, date?: Date): void {
+        if ((date ?? vev.date) > new Date()) {
+            throw new NotAllowedToUpdateError(`Vev with id ${vev.id} is in the future and cannot have a winner yet`);
+        }
+        if (winnerId !== null && winnerId !== vev.challengerId && winnerId !== vev.challengedId) {
+            throw new NotAllowedToUpdateError(`User with id ${winnerId} is not part of the Vev with id ${vev.id}`);
+        }
+    }
+
     public async setVevWinner(id: string, winnerId: string | null): Promise<IVev | null> {
         const vev = await this.getVevById(id);
         if (!vev) {
             throw new VevNotFoundError(`Vev with id ${id} not found`);
         }
-        if (vev.date > new Date()) {
-            throw new NotAllowedToUpdateError(`Vev with id ${id} is in the future and cannot have a winner yet`);
-        }
-        if (winnerId !== null){ // if winnerId is null, we don't need to check if the user exists or if they are in the Vev
-            if (!this.userService.checkIfUserIdExists(winnerId)) {
-                throw new UserNotFoundError(`User with id ${winnerId} not found`);
-            }
-            if (!this.checkIfUserInVev(winnerId, id)) {
-                throw new NotAllowedToUpdateError(`User with id ${winnerId} is not part of the Vev with id ${id} and therefore cannot be set as winner`);
-            }
-        }
-
+        this.validateWinner(vev, winnerId);
 
         const updatedVev = await this.prisma.vev.update({
             where: { id },

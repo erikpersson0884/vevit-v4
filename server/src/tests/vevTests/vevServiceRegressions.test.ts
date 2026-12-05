@@ -52,4 +52,10 @@ describe("booking integrity", () => {
     it("allows a participant to win a past booking", async () => {
         await expect(service.setVevWinner(vev.id, participant)).resolves.toMatchObject({ winnerId: participant });
     });
+
+    it("does not allow moving a completed booking into the future while retaining its winner", async () => {
+        prisma.vev.findUnique.mockResolvedValue({ ...vev, winnerId: participant });
+        await expect(service.updateVev(vev.id, new Date("2100-01-01T10:00:00Z"))).rejects.toThrow();
+        expect(prisma.vev.update).not.toHaveBeenCalled();
+    });
 });

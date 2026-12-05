@@ -5,9 +5,9 @@ import PopupWindow from '../popupWindow/PopupWindow';
 interface ActionPopupWindowProps {
     children: React.ReactNode;
     isOpen: boolean;
-    onAccept?: () => any;
-    onCancel?: () => any;
-    onClose: () => any;
+    onAccept?: () => void;
+    onCancel?: () => void;
+    onClose: () => void;
 
     title?: string;
     acceptButtonText?: string;
@@ -49,9 +49,7 @@ const ActionPopupWindow: React.FC<ActionPopupWindowProps> = ({
     children, 
     className 
 }) => {
-    if (!isOpen) return null;
-
-    const [ _, setLocalErrorText] = React.useState<string | null>(errorText);
+    const [ localErrorText, setLocalErrorText] = React.useState<string | null>(errorText);
 
     useEffect(() => {
         setLocalErrorText(errorText ?? null);
@@ -64,6 +62,8 @@ const ActionPopupWindow: React.FC<ActionPopupWindowProps> = ({
         }
     }, [errorText, errortextDisplayTime]);
 
+    if (!isOpen) return null;
+
     return (
         <PopupWindow title={title} isOpen={isOpen} onClose={onClose}>
             <div className={`popup-body ${className || ''}`}>
@@ -75,7 +75,7 @@ const ActionPopupWindow: React.FC<ActionPopupWindowProps> = ({
                 <button className="popup-button" onClick={onCancel} >{cancelButtonText}</button>
             </div>
 
-            {errorText && <p className='error-message'>{errorText}</p>}
+            {localErrorText && <p className='error-message'>{localErrorText}</p>}
         </PopupWindow>
     );
 };

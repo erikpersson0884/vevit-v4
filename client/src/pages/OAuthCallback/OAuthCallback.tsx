@@ -1,30 +1,25 @@
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuthContext } from "../../contexts/authContext";
 
 const OAuthCallback: React.FC = () => {
     const navigate = useNavigate();
-    const { setAuthToken } = useAuthContext(); // new helper to parse token
+    const { completeGammaLogin } = useAuthContext();
+    const login = useRef(completeGammaLogin);
+    const [error, setError] = useState(false);
 
     useEffect(() => {
-        // Parse token from URL
-        const params = new URLSearchParams(window.location.search);
-        const token = params.get("token");
+        let active = true;
+        login.current().then(() => {
+            if (active) navigate("/", { replace: true });
+        }).catch(error => {
+            console.error("Gamma login failed:", error);
+            if (active) setError(true);
+        });
+        return () => { active = false; };
+    }, [navigate]);
 
-        if (token) {
-            setAuthToken(token); // store in localStorage + update context
-            navigate("/"); // redirect to logged-in page
-        } else {
-            // handle error
-            // alert("OAuth login failed: No token found in callback URL"); 
-            // navigate("/login?error=oauth_failed");
-            // this alerted the user even when all worked as intedned :(
-
-            //TODO: Implement a working solution for when token is missing or invalid.
-        }
-    }, []);
-
-    return <p>Logging in...</p>;
+    return <p>{error ? "Inloggningen misslyckades. Försök igen." : "Logging in..."}</p>;
 };
 
 export default OAuthCallback;

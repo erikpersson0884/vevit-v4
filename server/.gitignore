@@ -80,5 +80,4 @@ public/
 .tern-port
 
 # Prisma files
-prisma/migrations
 prisma/generated

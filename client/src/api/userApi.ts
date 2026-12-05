@@ -1,4 +1,5 @@
 import api from './axiosInstance';
+import { isAxiosError } from 'axios';
 
 export const userApi = {
     fetchUsers: async () => {
@@ -17,7 +18,7 @@ export const userApi = {
             return response.data;
         }
         catch (error: unknown) {
-            if (error instanceof Error && (error as any).response && (error as any).response.status === 401) {
+            if (isAxiosError(error) && error.response?.status === 401) {
                 return null; // User is not authenticated
             } else {
                 throw error;

@@ -15,7 +15,8 @@
         "db:down": "docker compose -f docker-compose.dev.yml down",
 
         "test-server": "cd server && npm run test",
-        "test": "npm run test-server",
+        "test-client": "cd client && npm run test",
+        "test": "concurrently -n server,client \"npm --prefix server test -- --run\" \"npm --prefix client test -- --run\"",
 
         "build-server": "cd server && npm run build",
         "build-client": "cd client && npm run build",

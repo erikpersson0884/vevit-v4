@@ -5,7 +5,7 @@ import { useVevContext } from '../../../contexts/vevContext';
 const UserFilter: React.FC = () => {
     const { setFilters, filters } = useVevContext();
 
-    const options: IFilterLabelOption<string>[] = [
+    const options: IFilterLabelOption<"all" | "mine">[] = [
         { label: 'Alla vev', value: 'all' },
         { label: 'Mina vev', value: 'mine' },
     ];

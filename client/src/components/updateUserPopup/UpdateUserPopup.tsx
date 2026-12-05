@@ -19,7 +19,7 @@ const UpdateUserPopup: React.FC<UpdateUserPopupProps> = ({onClose, user}) => {
 
     const handleUpdate = async () => {
         if (!currentUser) return;
-        if (currentUser.username == username && password !== '') {
+        if (user && (username === "" || user.username === username) && password === '') {
             setErrorText('Inga ändringar gjorda');
             return;
         }
