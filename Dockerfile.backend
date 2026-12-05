@@ -2,17 +2,14 @@ FROM node:24-alpine
 
 WORKDIR /app
 
-# Copy package and Prisma
+# Copy package manifests before source files to reuse the dependency layer
 COPY server/package*.json ./
-COPY server/prisma ./prisma
 
 # Install deps
-RUN npm install
+RUN npm ci
 
-# Copy source and tsconfig
-COPY server/src ./src
+COPY server/prisma ./prisma
 COPY server/prisma.config.ts ./prisma.config.ts
-COPY server/tsconfig*.json ./
 
 ARG DATABASE_URL="file:./dummy.db" # Dummy value so that it builds 
 ENV DATABASE_URL=$DATABASE_URL
@@ -20,6 +17,8 @@ ENV DATABASE_URL=$DATABASE_URL
 RUN npx prisma generate
 
 # Build TypeScript
+COPY server/src ./src
+COPY server/tsconfig*.json ./
 RUN npm run build
 
 # Apply migrations before starting the app

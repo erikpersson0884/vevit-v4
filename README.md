@@ -245,6 +245,10 @@ docker compose --env-file /path/to/production.env run --rm --no-deps backend npm
 
 Omit `migrate resolve` if the initial migration is already applied.
 
+The image publishing workflow builds amd64 and arm64 images on separate native
+GitHub runners, caches build layers per image and architecture, and publishes
+the combined `latest` and commit-SHA tags after both platform builds succeed.
+
 
 # Contribute
 Contributions are what make the open source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
