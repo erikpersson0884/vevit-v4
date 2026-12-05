@@ -12,3 +12,18 @@
     font-weight: 600;
 }
 .auth-popup button.auth-link:hover { background: transparent; text-decoration: underline; }
+.auth-methods { display: flex; flex-direction: column; gap: 12px; }
+.auth-methods-intro { color: var(--muted-color); }
+.auth-popup button.auth-method { justify-content: flex-start; padding: 14px; }
+.auth-method > span:last-child { display: flex; flex-direction: column; gap: 3px; }
+.auth-method small { color: var(--muted-color); font-size: 0.8rem; font-weight: 400; }
+.auth-method-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: #0e1318;
+}
+.auth-popup .auth-method-icon img { width: 36px; height: auto; }
