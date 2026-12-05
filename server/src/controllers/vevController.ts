@@ -1,19 +1,18 @@
+import { createVevService} from "../services/vevService.js";
 import { Request, Response } from "express";
-import IVevController from "../models/controllers/IVevController.js";
+import { IVevController } from "../models/controllers/IVevController.js";
 import { AuthenticatedRequest } from "../types/AuthenticatedRequest.js";
 import { NotAllowedToUpdateError } from "../errors/NotAllowedToUpdateError.js";
 
 import sendValidatedResponse from "../middleware/validateResponseMiddleware.js";
 import { GetVevsPaginatedSchema, VevResponseSchema, PaginatedVevsResponseSchema } from "../models/dtos/VevDTO.js";
-import { Vev } from "@prisma/client";
+import { IVev } from "../models/IVev.js";
 import {  } from "../models/dtos/VevDTO.js";
-import IVevService from "../models/services/IVevService.js";
-import VevService from "../services/vevService.js";
 
 
-const defaultService = new VevService();
+const defaultService = createVevService();
 
-export const createVevController = (vevService: IVevService = defaultService): IVevController => ({
+export const createVevController = (vevService = defaultService): IVevController => ({
     getVevsPaginated: async (req: Request, res: Response): Promise<void> => {
         const { page, limit, sortField, sortOrder, filterTime, filterUser } =
             GetVevsPaginatedSchema.parse(req.query);
@@ -49,7 +48,7 @@ export const createVevController = (vevService: IVevService = defaultService): I
         };
 
         const vevs = await vevService.getVevsPaginated(page * limit, limit, orderBy, filterBy);
-        const total = await vevService.getTotalNumberOfVevs();
+        const total = await vevService.getTotalNumberOfVevs(filterBy);
 
         const response = {
             vevs,
@@ -70,7 +69,7 @@ export const createVevController = (vevService: IVevService = defaultService): I
     
         const date: Date = new Date(dateString);
 
-        const vev: Vev = await vevService.createVev(challengerId, challengedId, date, reason);
+        const vev: IVev = await vevService.createVev(challengerId, challengedId, date, reason);
         sendValidatedResponse(res, VevResponseSchema, vev);
     },
 
@@ -86,9 +85,12 @@ export const createVevController = (vevService: IVevService = defaultService): I
 
     updateVev: async (req: AuthenticatedRequest, res: Response): Promise<void> => {
         const { id } = req.params;
-        const { date, winnerId, reason }: {date?: Date, winnerId?: string, reason?: string} = req.body;
+        const { date, winnerId, reason }: {date?: Date, winnerId?: string | null, reason?: string} = req.body;
         const isUserInVev = await vevService.checkIfUserInVev(req.user.id, id);
         if (!isUserInVev) throw new NotAllowedToUpdateError(`User with id ${req.user.id} is not part of the Vev with id ${id} and therefore cannot update it`);
+        if (winnerId && !(await vevService.checkIfUserInVev(winnerId, id))) {
+            throw new NotAllowedToUpdateError(`User with id ${winnerId} is not part of the Vev with id ${id}`);
+        }
 
         const vev = await vevService.updateVev(id, date, winnerId, reason);
         sendValidatedResponse(res, VevResponseSchema, vev);
@@ -96,9 +98,9 @@ export const createVevController = (vevService: IVevService = defaultService): I
 
     setVevWinner: async (req: AuthenticatedRequest, res: Response): Promise<void> => {
         const { id } = req.params;
-        const { winnerId }: { winnerId: string} = req.body;
+        const { winnerId }: { winnerId: string | null} = req.body;
 
-        if (!vevService.checkIfUserInVev(req.user.id, id)) {
+        if (!(await vevService.checkIfUserInVev(req.user.id, id))) {
             throw new NotAllowedToUpdateError(`User with id ${winnerId} is not part of the Vev with id ${id} and therefore cannot set a winner`);
         }
 
@@ -109,6 +111,9 @@ export const createVevController = (vevService: IVevService = defaultService): I
 
     deleteVev: async (req: AuthenticatedRequest, res: Response): Promise<void> => {
         const { id } = req.params;
+        if (!(await vevService.checkIfUserInVev(req.user.id, id))) {
+            throw new NotAllowedToUpdateError(`User with id ${req.user.id} is not part of the Vev with id ${id}`);
+        }
         const vev = await vevService.deleteVev(id);
         if (!vev) {
             res.status(404).json({ error: `Vev not found, id: ${id}` });

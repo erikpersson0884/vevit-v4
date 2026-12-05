@@ -1,4 +1,4 @@
-import { Vev } from "@prisma/client";
+import { Vev } from "../../../prisma/generated/prisma/client.js";
 
 export default interface VevRepository {
     findById(id: string): Promise<Vev | null>;

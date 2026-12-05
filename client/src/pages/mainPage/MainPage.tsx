@@ -11,52 +11,25 @@ import TimeFilter from '../../components/Filter/timeFilter/TimeFilter';
 import CreateVevPopup from '../../components/createVevPopup/CreateVevPopup';
 import { useUsersContext } from '../../contexts/usersContext';
 
-import sortIcon from '../../assets/down.svg';
-import closeIcon from '../../assets/close.svg';
-
 const MainPage: React.FC = () => {
     const [ showCreateVevPopup, setShowCreateVevPopup ] = useState(false);
-    const [ showFilters, setShowFilters ] = useState(false);
+    const { currentUser } = useAuthContext();
 
     return (
         <div className='main-page'>
             <CreateVevPopup isOpen={showCreateVevPopup} onClose={() => setShowCreateVevPopup(false)} />
                 
-            <div className={"top-bar" + (showFilters ? ' top-bar-filters-open' : '')}>
-                <Filters showFilters={showFilters} setShowFilters={setShowFilters} /> 
+            <div className="top-bar">
+                <div className="filters">
+                    <TimeFilter />
+                    {currentUser && <UserFilter />}
+                </div>
                 <BookVevButton openPopup={() => setShowCreateVevPopup(true)} />
             </div>
 
             <VevList />
         </div>
     );
-};
-
-
-interface FiltersProps {
-    showFilters: boolean;
-    setShowFilters: (show: boolean) => void;
-}
-
-const Filters: React.FC<FiltersProps> = ({showFilters, setShowFilters}) => {
-    const { currentUser } = useAuthContext();
-
-    if (!showFilters) {
-        return (
-            <button onClick={() => setShowFilters(true)}>
-                Visa filter
-            </button>
-        );
-    } 
-    else return (
-        <div className='filters'>
-            <TimeFilter />
-            {currentUser && ( <UserFilter /> )}
-            <button className='close-button' onClick={() => setShowFilters(false)}>
-                <img src={closeIcon} alt="Close icon" />
-            </button> 
-        </div>
-    )
 };
 
 
@@ -71,27 +44,26 @@ const BookVevButton: React.FC<BookVevButtonProps> = ({ openPopup }) => {
 
     return (
         <button className='create-vev-button' onClick={openPopup}>
-            Boka vev
+            <span aria-hidden="true">+</span> Boka vev
         </button>
     );
 };
 
 const VevListHeader = () => {
-    const { toggleSort } = useVevContext();
+    const { toggleSort, sortOptions } = useVevContext();
+    const columns: { key: sortingKeys; label: string }[] = [
+        { key: "challenger", label: "Utmanare" },
+        { key: "challenged", label: "Utmanad" },
+        { key: "time", label: "Datum" },
+    ];
     return (
         <header className='vev-list-header'>
-            <p onClick={() => {toggleSort("challenger")}}>
-                <span>Utmanare</span>
-                <img src={sortIcon} alt="Sort icon" />
-            </p>
-            <p onClick={() => toggleSort("challenged")}>
-                <span>Utmanad</span>
-                <img src={sortIcon} alt="Sort icon" />
-            </p>
-            <p onClick={() => toggleSort("time")}>
-                <span>Datum</span>
-                <img src={sortIcon} alt="Sort icon" />
-            </p>
+            {columns.map(({ key, label }) => (
+                <button key={key} type="button" onClick={() => toggleSort(key)}
+                    aria-label={`${label}${sortOptions.key === key ? (sortOptions.order === "asc" ? ", stigande" : ", fallande") : ""}`}>
+                    {label} <span aria-hidden="true">{sortOptions.key === key ? (sortOptions.order === "asc" ? "↑" : "↓") : "↕"}</span>
+                </button>
+            ))}
         </header>
     )
 }
@@ -107,7 +79,6 @@ const VevList = () => {
             if (!container) return;
 
             if (container.scrollHeight - container.scrollTop - container.clientHeight < 200) {
-                console.log('Near bottom, fetching more vevs...');
                 fetchVevs(); // load next page when 100px from bottom
             }
         };
@@ -124,8 +95,6 @@ const VevList = () => {
         <div className='vev-list'>
             <VevListHeader />
 
-            <hr />
-            
             { filteredVevs.length === 0 && <p className='no-vevs-available'>Inga vev att visa</p> }
 
             <div ref={containerRef} className='vev-list-container'>

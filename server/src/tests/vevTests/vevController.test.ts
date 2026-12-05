@@ -1,8 +1,8 @@
 import { createVevController } from "../../controllers/vevController.js";
 import { NotAllowedToUpdateError } from "../../errors/NotAllowedToUpdateError.js";
 import { describe, it, beforeEach, expect, vi } from 'vitest';
-import { Vev, User } from "@prisma/client";
-
+import {IUser } from "../../models/IUser.js";
+import { IVev } from "../../models/IVev.js";
 
 // Mock the dependencies
 const mockService = {
@@ -27,7 +27,7 @@ const mockResponse = () => {
     return res;
 };
 
-const mockUser1: User = {
+const mockUser1: IUser = {
     id: "22222222-2222-2222-2222-222222222222",
     username: "user 1",
     password: "1234",
@@ -36,7 +36,7 @@ const mockUser1: User = {
     role: "user",
 };
 
-const mockUser2: User = {
+const mockUser2: IUser = {
     id: "33333333-3333-3333-3333-333333333333",
     username: "user 2",
     password: "1234",
@@ -45,7 +45,7 @@ const mockUser2: User = {
     role: "user",
 };
     
-const mockVev: Vev = {
+const mockVev: IVev = {
     id: "11111111-1111-1111-1111-111111111111",
     challengerId: mockUser1.id,
     challengedId: mockUser2.id,
@@ -133,7 +133,7 @@ describe("VevController", () => {
                 user: { id: mockUser1.id },
             } as any;
             const res = mockResponse();
-            expect(controller.updateVev(req, res)).rejects.toThrowError(NotAllowedToUpdateError);
+            await expect(controller.updateVev(req, res)).rejects.toThrowError(NotAllowedToUpdateError);
             expect(mockService.updateVev).not.toHaveBeenCalled();
         });
     })

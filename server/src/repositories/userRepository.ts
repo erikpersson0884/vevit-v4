@@ -1,11 +1,12 @@
 // src/repositories/UserRepository.ts
-import { PrismaClient, User } from "@prisma/client";
+import { PrismaClient, User } from "../../prisma/generated/prisma/client.js";
+import prisma from "../lib/prisma.js";
 import IUserRepository from "../models/repositories/IUserRepository.js";
 
 export default class UserRepository implements IUserRepository {
     private prisma: PrismaClient;
 
-    constructor(prismaClient: PrismaClient = new PrismaClient()) {
+    constructor(prismaClient: PrismaClient = prisma) {
         this.prisma = prismaClient;
     }
 

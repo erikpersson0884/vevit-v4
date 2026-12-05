@@ -5,8 +5,8 @@ const MAX_LENGTH_FOR_VEV_REASON = 1000
 
 // Request Schemas
 export const GetVevsPaginatedSchema = z.object({
-    page: z.string().regex(/^\d+$/).transform((val) => parseInt(val, 10)).default("0"),
-    limit: z.string().regex(/^\d+$/).transform((val) => parseInt(val, 10)).default("25"),
+    page: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().safe().nonnegative()).default("0"),
+    limit: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(100)).default("25"),
     sortField: z.enum(["date", "challengerId", "challengedId"]).default("date"),
     sortOrder: z.enum(["asc", "desc"]).default("desc"),
     filterTime: z.enum(["all", "future", "past"]).default("all"),
@@ -16,12 +16,12 @@ export const GetVevsPaginatedSchema = z.object({
 
 export const CreateVevSchema = z.object({
     challengedId: z.string().uuid(),
-    date: z.string(), 
+    date: z.string().refine(value => !Number.isNaN(Date.parse(value)), "Invalid date"),
     reason: z.string().max(MAX_LENGTH_FOR_VEV_REASON),
 });
 
 export const UpdateVevSchema = z.object({
-    date: z.date().optional(), 
+    date: z.string().datetime({ offset: true }).transform(value => new Date(value)).optional(),
     winnerId: z.string().uuid().nullable().optional(),
     reason: z.string().max(MAX_LENGTH_FOR_VEV_REASON).optional(),
 });

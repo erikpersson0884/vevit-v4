@@ -1,14 +1,16 @@
 import AchievementRepository from "../repositories/achievementRepository.js";
 import IAchievementService from "../models/services/IAchievementService.js";
-import { Achievement, UserAchievement } from "@prisma/client";
+import { Achievement, UserAchievement } from "../../prisma/generated/prisma/client.js";
 import { meetsAchievementCondition } from "../achievements/achievementConditions.js";
+import IAchievementsRepository from "../models/repositories/IAchievementsRepository.js";
 
 
 export class AchievementService implements IAchievementService {
-    private achievementRepository: AchievementRepository;
+    private achievementRepository: IAchievementsRepository;
 
     constructor(
-        achievementRepository: AchievementRepository = new AchievementRepository(),
+        achievementRepository: IAchievementsRepository = new AchievementRepository(),
+        private readonly meetsCondition: typeof meetsAchievementCondition = meetsAchievementCondition,
     ) {
         this.achievementRepository = achievementRepository;
     }
@@ -32,9 +34,12 @@ export class AchievementService implements IAchievementService {
         const achievements: Achievement[] = await this.achievementRepository.getAllAchievements();
 
         for (const achievement of achievements) {
-            if (await meetsAchievementCondition(achievement, userId)) {
+            if (await this.meetsCondition(achievement, userId)) {
                 await this.awardAchievement(userId, achievement.id);
             }
+
         }
     }
 }
+
+export default AchievementService;

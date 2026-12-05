@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import VevService from "../../services/vevService.js";
+import { createVevService } from "../../services/vevService.js";
 import mockPrisma, { mockVevs } from "../prismaMock.js";
 
 
-const vevService = new VevService(mockPrisma as any);
+const vevService = createVevService(mockPrisma);
 
 describe("getVevsPaginated", () => {
     beforeEach(() => {

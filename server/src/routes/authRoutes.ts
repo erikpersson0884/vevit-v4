@@ -1,9 +1,16 @@
 import { Router } from "express";
-import { login } from "../controllers/authController.js";
+import { createAuthController } from "../controllers/authController.js";
 import asyncHandler from "../middleware/asyncHandler.js";
+import IAuthController from "../models/controllers/IAuthController.js";
+import { validateRequest } from "../middleware/validateRequestMiddleware.js";
+import { CreateUserSchema } from "../models/dtos/UserDTOs.js";
 
 const router = Router();
+const authController: IAuthController = createAuthController();
 
-router.post("/login", asyncHandler(login));
+router.post("/login", validateRequest(CreateUserSchema), asyncHandler(authController.login));
+router.get("/gamma", asyncHandler(authController.startGammaLogin));
+router.get("/gamma/callback", asyncHandler(authController.handleGammaCallback));
+router.post("/exchange", asyncHandler(authController.exchangeGammaToken));
 
 export default router;

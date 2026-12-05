@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { AuthenticatedRequest } from '../../types/AuthenticatedRequest.js';
 
-export interface VevController {
+export interface IVevController {
     getVevsPaginated: (req: Request, res: Response) => void;
     createVev: (req: AuthenticatedRequest, res: Response) => void;
     getVevById: (req: Request, res: Response) => void;
@@ -10,4 +10,4 @@ export interface VevController {
     deleteVev: (req: AuthenticatedRequest, res: Response) => void;
 }
 
-export default VevController;
+export default IVevController;

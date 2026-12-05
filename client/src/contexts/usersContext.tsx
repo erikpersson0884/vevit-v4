@@ -21,10 +21,10 @@ export const UsersProvider = ({ children }: { children: ReactNode }) => {
     const fetchUsers = async () => {
         try {
             const fetchedUsers = await userApi.fetchUsers();
-            const myUsers: IUser[] = fetchedUsers.map((user: any) => {
-                user.isAdmin = user.role === 'admin';
-                return user;
-            });
+            const myUsers: IUser[] = fetchedUsers.map((user: IUser) => ({
+                ...user,
+                isAdmin: user.role === 'admin',
+            }));
 
             setUsers(myUsers);
             setLoadingUsers(false);
@@ -66,7 +66,7 @@ export const UsersProvider = ({ children }: { children: ReactNode }) => {
 
             await userApi.updateUser(
                 userId,
-                username === user.username ? undefined : username,
+                username === "" || username === user.username ? undefined : username,
                 password === "" ? undefined : password
             );
             fetchUsers(); // Refresh the users list after updating

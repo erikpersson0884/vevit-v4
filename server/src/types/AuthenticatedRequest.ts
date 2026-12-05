@@ -1,8 +1,7 @@
 // types/AuthenticatedRequest.ts
 import { Request } from "express";
-import { User } from "@prisma/client";
-
+import { IUser } from "../models/IUser.js"; // Adjust the path based on your actual User model
 
 export interface AuthenticatedRequest extends Request {
-    user: User; // or whatever your user type is
+    user: IUser; // or whatever your user type is
 }

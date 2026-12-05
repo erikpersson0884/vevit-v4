@@ -1,4 +1,4 @@
-FROM node:18-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 
@@ -11,10 +11,16 @@ RUN npm install
 
 # Copy source and tsconfig
 COPY server/src ./src
+COPY server/prisma.config.ts ./prisma.config.ts
 COPY server/tsconfig*.json ./
+
+ARG DATABASE_URL="file:./dummy.db" # Dummy value so that it builds 
+ENV DATABASE_URL=$DATABASE_URL
+# Generate Prisma Client
+RUN npx prisma generate
 
 # Build TypeScript
 RUN npm run build
 
-# Push Prisma schema to DB then start app
-CMD ["sh", "-c", "npx prisma db push && node dist/server.js"]
+# Apply migrations before starting the app
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/server.js"]

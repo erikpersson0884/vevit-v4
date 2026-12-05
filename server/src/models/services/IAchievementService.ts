@@ -1,4 +1,4 @@
-import { UserAchievement, Achievement } from "@prisma/client";
+import { UserAchievement, Achievement } from "../../../prisma/generated/prisma/client.js";
 
 export default interface IAchievementService {
     checkAndAwardAchievements(userId: string): Promise<void>;

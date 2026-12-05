@@ -1,7 +1,7 @@
 import { vi } from "vitest";
-import { Vev } from "@prisma/client";
+import type { IVev } from "../models/IVev.js";
 
-export const mockVevs: Vev[] = [
+export const mockVevs: IVev[] = [
     { id: "1", date: new Date("2025-01-01"), challengerId: "A", challengedId: "B", bookedDate: new Date("2025-01-01"), reason: "", winnerId: null },
     { id: "2", date: new Date("2025-02-01"), challengerId: "B", challengedId: "B", bookedDate: new Date("2025-02-01"), reason: "", winnerId: null },
     { id: "3", date: new Date("2024-12-01"), challengerId: "C", challengedId: "A", bookedDate: new Date("2024-12-01"), reason: "", winnerId: null },
@@ -37,7 +37,11 @@ const mockPrisma = {
 
       // --- sorting ---
       if (orderBy) {
-        const [field, direction] = Object.entries(orderBy)[0] as [keyof Vev, "asc" | "desc"];
+        const [sortField, sortValue] = Object.entries(orderBy)[0];
+        const field: keyof IVev = sortField === "challenger" ? "challengerId" : sortField === "challenged" ? "challengedId" : sortField as keyof IVev;
+        const direction = typeof sortValue === "object" && sortValue !== null
+          ? (sortValue as { username: "asc" | "desc" }).username
+          : sortValue as "asc" | "desc";
         result.sort((a, b) => {
           if (a[field]! < b[field]!) return direction === "asc" ? -1 : 1;
           if (a[field]! > b[field]!) return direction === "asc" ? 1 : -1;

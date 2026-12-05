@@ -1,11 +1,12 @@
 import IAchievementsRepository from "../models/repositories/IAchievementsRepository.js";
 
-import { PrismaClient, UserAchievement, Achievement } from "@prisma/client";
+import { PrismaClient, UserAchievement, Achievement } from "../../prisma/generated/prisma/client.js";
+import prisma from "../lib/prisma.js";
 
 export class AchievementRepository implements IAchievementsRepository {
-    private prisma: PrismaClient;
+    private prisma: Pick<PrismaClient, "achievement" | "userAchievement">;
 
-    constructor(prismaClient: PrismaClient = new PrismaClient()) {
+    constructor(prismaClient: Pick<PrismaClient, "achievement" | "userAchievement"> = prisma) {
         this.prisma = prismaClient;
     }
 

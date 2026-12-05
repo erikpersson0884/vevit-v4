@@ -2,6 +2,10 @@ import { z } from 'zod';
 
 const usernameMinLength = 1;
 const passwordMinLength = 4;
+const passwordSchema = z.string().min(passwordMinLength).refine(
+    password => Buffer.byteLength(password, "utf8") <= 72,
+    "Password must not exceed 72 UTF-8 bytes",
+);
 
 export const parseWithSchema = <T>(schema: z.ZodSchema<T>, data: unknown): T => {
     const parseResult = schema.safeParse(data);
@@ -14,12 +18,12 @@ export const parseWithSchema = <T>(schema: z.ZodSchema<T>, data: unknown): T => 
 // Request Schemas
 export const CreateUserSchema = z.object({
     username: z.string().min(usernameMinLength),
-    password: z.string().min(passwordMinLength),
+    password: passwordSchema,
 });
 
 export const UpdateUserSchema = z.object({
     username: z.string().min(usernameMinLength).optional(),
-    password: z.string().min(passwordMinLength).optional(),
+    password: passwordSchema.optional(),
 });
 
 export type CreateUserDTO = z.infer<typeof CreateUserSchema>;

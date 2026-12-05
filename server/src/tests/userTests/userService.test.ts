@@ -1,5 +1,4 @@
-import Userservice from '../../services/userService.js';
-import { IUserService } from '../../models/services/IUserService.js';
+import { UserService } from '../../services/userService.js';
 import { describe, it, beforeEach, expect, vi } from 'vitest';
 
 const mockPrisma: any = {
@@ -14,15 +13,15 @@ const mockPrisma: any = {
 };
 
 describe('UserService', () => {
-    let userService: IUserService;
+    let userService: UserService;
 
     beforeEach(() => {
         vi.clearAllMocks();
-        userService = new Userservice(mockPrisma);
+        userService = new UserService(mockPrisma); // Now you're passing the mock
     });
 
     it('createUser should create a new user', async () => {
-        // Mock doesUserExistWithUsername to return false
+        // Mock checkIfUserExists to return false
         mockPrisma.user.findFirst.mockResolvedValue(null); // User does not exist
 
         // Mock create to return a new user object
@@ -42,7 +41,7 @@ describe('UserService', () => {
     });
 
     it('should throw error if user already exists', async () => {
-        // Mock doesUserExistWithUsername to return false
+        // Mock checkIfUserExists to return true
         mockPrisma.user.findFirst.mockResolvedValue({ id: 'id123', username: 'JohnDoe' }); // User exists
 
         await expect(userService.createUser('JohnDoe', 'password123')).rejects.toThrow(

@@ -41,77 +41,168 @@ Three years later, on the 16:th of september 2025 vevIT version 4 was deployed a
 - Admin controls
 
 ## Screenshots
-<img src="./images/vevit-home.png" alt="Home page" style="height:20rem;" />
-<img src="./images/vevit-home-mobile.png" alt="Home page - mobile" style="height:20rem;" />
-<img src="./images/vevit-login-mobile.png" alt="Login popup - mobile" style="height:20rem;" />
-<img src="./images/vevit-vev-mobile.png" alt="Login popup - mobile" style="height:20rem;" />
+
+| Screenshot 1 | Screenshot 2 | Screenshot 3 |
+|---|---|---|
+|  ![Home page - mobile](./images/vevit-home-mobile.png) | ![Login popup - mobile](./images/vevit-vev-mobile.png)  | ![Login popup - mobile](./images/vevit-login-mobile.png) |
+
+| Screenshot 4 |
+|---|
+| ![Home page](./images/vevit-home.png) |
 
 
 # Getting started
 
 ## Installation
 
-1. Clone the repo
+### Requirements
+
+- Node.js 24.15 or newer in the Node 24 release line, and npm
+- Docker with Docker Compose v2.20 or newer
+
+### First-time setup
+
+1. Clone the repository:
     ```sh
     git clone https://github.com/erikpersson0884/vevit-v4
-    ```
-
-2. Install dependencies
-    ```
     cd vevit-v4
-
-    npm run install
     ```
-3. Set up a development database
+
+2. Create local environment files from the examples:
     ```sh
-    cd server 
-
-    docker run --name vevit-v4 -e POSTGRES_PASSWORD=secretpassword -e POSTGRES_USER=myuser -e POSTGRES_DB=mydb -p 5432:5432 -d postgres
-
-    npx prisma migrate dev
-
-    npx prisma db push
+    cp client/.env.example client/.env
+    cp server/.env.example server/.env
     ```
-4. Set environmental variables
+   Replace `JWT_SECRET` with a long random value and fill in the Gamma OAuth
+   credentials. Register the configured `GAMMA_REDIRECT_URI` with Gamma.
+   Its hostname must match `frontend_url`: use `localhost` for both when
+   accessing the app locally, or your LAN hostname for both when using another
+   device. The app can start without OAuth credentials, but Gamma sign-in will
+   not work until they are configured.
 
-    In `./client/.env`
-    ```
-    VITE_BASE_URL=http://localhost:3001/api
-    ```
-
-    In `./server/.env`
-    ```
-    DATABASE_URL=postgresql://myuser:secretpassword@localhost:5432/mydb?schema=public
-
-    JWT_SECRET=your_jwt_secret
+3. Install dependencies and generate the Prisma client:
+    ```sh
+    npm run setup
     ```
 
+4. Start the local PostgreSQL database:
+    ```sh
+    npm run db:up
+    ```
 
+5. Apply the database migrations:
+    ```sh
+    cd server
+    npx prisma migrate deploy
+    cd ..
+    ```
+   For an existing database, follow the upgrade instructions below instead.
+
+6. Optionally add development data:
+    ```sh
+    npm run db:seed
+    ```
+   Set `NODE_ENV=development` in `server/.env` first. The command only accepts
+   local database hosts and adds 10 users (Alva, Oskar, Maja, Elias, Sofia,
+   Viktor, Nora, Hugo, Linn and Arvid) and 20 past and upcoming vevs. Their
+   shared password is `vevit-demo`; these accounts are for local development
+   only. Rerunning the command adds only missing sample records and does not
+   overwrite existing data.
+
+   To replace all development data with fresh sample data:
+   ```sh
+   npm run db:reseed -- --confirm
+   ```
+   **Warning:** This permanently deletes every user, external account, vev, and
+   earned achievement in the configured database, including records that were not seeded.
+   The deletion and reseeding run in one transaction. It requires
+   `NODE_ENV=development` and a local database host; never use it on a
+   production database, even if that database is local.
 
 ## Usage
-After installation, you simply run the application with a single command from root.
+Start the app from the repository root:
 ```sh 
 npm run dev
 ```
-This runs concurrently:
-- Database container (vevit-v4)
-- Backend server (server) in development mode
-- Frontend (client) in development mode
+This starts the local database (and waits until it is healthy), then runs the
+backend and frontend in development mode. The frontend is available at
+http://localhost:3000 and the API at http://localhost:3001.
 
-You can also run each part individually:
+Stop the database when you are finished; its data is preserved in a Docker
+volume:
 ```sh
-npm run server       # Starts backend only
-npm run client       # Starts frontend only
-npm run start-database   # Start DB only
-npm run stop-database    # Stop DB only
+npm run db:down
 ```
 
-For production:
+To run the backend or frontend separately, first start the database with
+`npm run db:up`, then use:
 ```sh
-npm run build        # Build backend and frontend
-cd server
-npm start            # Run production server
+npm run server
+npm run client
 ```
+
+Useful checks:
+```sh
+npm test
+npm run build
+```
+`npm test` runs both the backend and frontend suites once.
+
+### Existing databases and password migration
+
+Back up the database and stop the application before upgrading. Existing
+passwords were stored in plaintext; the upgraded application accepts only
+hashed passwords. Do not start it until the following steps are complete.
+
+1. Compare the existing schema with the initial migration in
+   `server/prisma/migrations/20261205122538_init/migration.sql`. If it differs,
+   reconcile the differences before continuing; marking an incompatible
+   database as baselined will not change its schema.
+2. From `server/`, run the following against the existing database:
+   ```sh
+   npx prisma migrate resolve --applied 20261205122538_init
+   npx prisma migrate deploy
+   npm run prisma:generate --prefix ..
+   npm run migrate:passwords
+   ```
+   If Prisma reports that the initial migration is already applied, omit the
+   `migrate resolve` command. The password migration is transactional and can
+   be rerun safely. It refuses passwords over 72 UTF-8 bytes because bcrypt
+   would truncate them. If this happens, have an administrator securely set
+   those users' database passwords to temporary values of at most 72 bytes
+   while the application is stopped, then rerun the migration. The affected
+   users should change their temporary passwords after signing in.
+3. Restart the application and verify a password login and a Gamma login.
+   Rotate `JWT_SECRET` if it was previously shared or used with the example
+   value; doing so signs out existing sessions.
+
+### Production
+
+Copy `.env.production.example` to a secure location, fill in the values, and
+provide it to Compose with `--env-file`. The password in `DATABASE_URL` must
+match `POSTGRES_PASSWORD` and be URL-encoded if it contains special
+characters. Keep the file out of version control.
+
+```sh
+docker compose --env-file /path/to/production.env up -d --build
+```
+
+The backend applies committed migrations before starting. Configure HTTPS at
+your reverse proxy: production OAuth cookies require HTTPS. The public
+`FRONTEND_URL` and `GAMMA_REDIRECT_URI` must use the same hostname. For an
+existing production database, baseline it and migrate passwords as described
+above before allowing traffic. After backing up the database, stopping the
+application, and comparing the existing schema as described above, use:
+
+```sh
+docker compose --env-file /path/to/production.env up -d db
+docker compose --env-file /path/to/production.env build backend
+docker compose --env-file /path/to/production.env run --rm --no-deps backend npx prisma migrate resolve --applied 20261205122538_init
+docker compose --env-file /path/to/production.env run --rm --no-deps backend npx prisma migrate deploy
+docker compose --env-file /path/to/production.env run --rm --no-deps backend npm run migrate:passwords
+```
+
+Omit `migrate resolve` if the initial migration is already applied.
 
 
 # Contribute
@@ -152,6 +243,15 @@ Finally, a big thanks to all the people who encouraged and helped me along the w
 <img src="./images/neinei.svg" style="height:50px"/>
 
 
+
+# Authors
+
+<p align="center">
+  <img src="https://github.com/erikpersson0884.png?size=100" alt="Erik Persson" width="100" height="100" />
+  <br />
+  <strong><a href="https://github.com/erikpersson0884">Erik Persson</a></strong><br />
+  Creator &amp; Maintainer
+</p>
 
 
 <!--  CONFIG FOR README.md   -->

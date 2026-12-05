@@ -8,7 +8,7 @@ const AuthButton = () => {
         <button className='auth-button' onClick={() => setShowAuthPopup(true)}>
             {currentUser ? (
                 <>
-                    <img src={accountImage} alt="Account" />
+                    <img src={accountImage} alt="" />
                     <p>{currentUser.username}</p>
                 </>
                 

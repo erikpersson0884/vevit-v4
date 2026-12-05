@@ -1,4 +1,4 @@
-import { Achievement, User } from "@prisma/client";
+import { Achievement } from "../../prisma/generated/prisma/client.js";
 import IVevRepository from "../models/repositories/IVevRepository.js";
 import VevRepository from "../repositories/vevRepository.js";
 

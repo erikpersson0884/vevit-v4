@@ -3,75 +3,34 @@ import { createVevController } from "../controllers/vevController.js";
 import { strictAuth, optionalAuth } from "../middleware/authMiddleware.js";
 import { AuthenticatedRequest } from "../types/AuthenticatedRequest.js";
 import { validateRequest } from "../middleware/validateRequestMiddleware.js";
-import { 
-    GetVevsPaginatedSchema, 
-    CreateVevSchema, 
-    UpdateVevSchema, 
-    UpdateVevWinnerSchema 
-} from "../models/dtos/VevDTO.js";
+import { GetVevsPaginatedSchema, CreateVevSchema, UpdateVevSchema, UpdateVevWinnerSchema } from "../models/dtos/VevDTO.js";
 import asyncHandler from "../middleware/asyncHandler.js";
-
-import type { Request, Response } from "express";
 
 const router = express.Router();
 const vevController = createVevController();
 
 
+router.get("/", optionalAuth, asyncHandler(vevController.getVevsPaginated));
+router.get("/:id", asyncHandler(vevController.getVevById));
 
-router.get(
-    "/", 
-    validateRequest(GetVevsPaginatedSchema), 
-    optionalAuth, 
-    asyncHandler((req: Request, res: Response) => vevController.getVevsPaginated(req, res))
-);
+router.post("/", strictAuth, validateRequest(CreateVevSchema), asyncHandler((req: express.Request, res: express.Response) => {
+    const authenticatedReq = req as AuthenticatedRequest; // Explicitly cast req
+    return vevController.createVev(authenticatedReq, res);
+}));
 
-// GET /vevs/:id
-router.get(
-    "/:id",
-    asyncHandler((req: Request, res: Response) => vevController.getVevById(req, res))
-);
+router.patch("/:id", strictAuth, validateRequest(UpdateVevSchema), asyncHandler((req: express.Request, res: express.Response) => {
+    const authenticatedReq = req as AuthenticatedRequest; // Explicitly cast req
+    return vevController.updateVev(authenticatedReq, res);
+}));
 
-// POST /vevs - create a new vev
-router.post(
-    "/", 
-    validateRequest(CreateVevSchema), 
-    strictAuth, 
-    asyncHandler((req: Request, res: Response) => {
-        const authenticatedReq = req as AuthenticatedRequest;
-        return vevController.createVev(authenticatedReq, res);
-    })
-);
+router.patch("/winner/:id", strictAuth, validateRequest(UpdateVevWinnerSchema), asyncHandler((req: express.Request, res: express.Response) => {
+    const authenticatedReq = req as AuthenticatedRequest; // Explicitly cast req
+    return vevController.setVevWinner(authenticatedReq, res);
+}));
 
-// PATCH /vevs/:id - update vev
-router.patch(
-    "/:id", 
-    validateRequest(UpdateVevSchema), 
-    strictAuth, 
-    asyncHandler((req: Request, res: Response) => {
-        const authenticatedReq = req as AuthenticatedRequest;
-        return vevController.updateVev(authenticatedReq, res);
-    })
-);
-
-// PATCH /vevs/winner/:id - set winner
-router.patch(
-    "/winner/:id", 
-    validateRequest(UpdateVevWinnerSchema), 
-    strictAuth, 
-    asyncHandler((req: Request, res: Response) => {
-        const authenticatedReq = req as AuthenticatedRequest;
-        return vevController.setVevWinner(authenticatedReq, res);
-    })
-);
-
-// DELETE /vevs/:id
-router.delete(
-    "/:id", 
-    strictAuth, 
-    asyncHandler((req: Request, res: Response) => {
-        const authenticatedReq = req as AuthenticatedRequest;
-        return vevController.deleteVev(authenticatedReq, res);
-    })
-);
+router.delete("/:id", strictAuth, asyncHandler((req: express.Request, res: express.Response) => {
+    const authenticatedReq = req as AuthenticatedRequest; // Explicitly cast req
+    return vevController.deleteVev(authenticatedReq, res);
+}));
 
 export default router;

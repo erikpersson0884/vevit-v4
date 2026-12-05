@@ -19,7 +19,7 @@ enum PopupType {
 }
 
 const AuthPopup: React.FC = () => {
-    const { login, logout, currentUser, showAuthPopup, setShowAuthPopup } = useAuthContext();
+    const { login, logout, currentUser, showAuthPopup, setShowAuthPopup, loginWithGamma } = useAuthContext();
     const { createUser } = useUsersContext();
 
     const [ username, setUsername ] = useState(currentUser ? currentUser.username : '');
@@ -45,6 +45,7 @@ const AuthPopup: React.FC = () => {
                 <label htmlFor="username">Användarnamn</label>
                 <input
                     type="text"
+                    id="username"
                     name="username"
                     placeholder="Användarnamn"
                     value={username}
@@ -56,6 +57,7 @@ const AuthPopup: React.FC = () => {
                 <label htmlFor="password">Lösenord</label>
                 <input
                     type="password"
+                    id="password"
                     name="password"
                     placeholder="Lösenord"
                     value={password}
@@ -104,7 +106,9 @@ const AuthPopup: React.FC = () => {
                 className="auth-popup"
             >
                 {inputs()}
-                <p>Har du inget konto? <span className="link" onClick={() => setPopupType(PopupType.REGISTER)}>Registrera</span></p>
+                <button type="button" className="auth-link" onClick={loginWithGamma}>Logga in med Gamma</button>
+
+                <p>Har du inget konto? <button type="button" className="auth-link" onClick={() => setPopupType(PopupType.REGISTER)}>Registrera</button></p>
             </ActionPopupWindow>
         );
     }
@@ -164,7 +168,7 @@ const AuthPopup: React.FC = () => {
             acceptButtonDisabled={username === '' || password === ''}
         >
             {inputs()}
-            <p>Har du redan ett konto? <span className="link" onClick={() => setPopupType(PopupType.LOGIN)}>Logga in</span></p>
+            <p>Har du redan ett konto? <button type="button" className="auth-link" onClick={() => setPopupType(PopupType.LOGIN)}>Logga in</button></p>
         </ActionPopupWindow>
     );
 

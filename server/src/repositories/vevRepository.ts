@@ -1,12 +1,12 @@
 // src/repositories/vevRepository.ts
-import { PrismaClient, Vev } from "@prisma/client";
+import { PrismaClient, Vev } from "../../prisma/generated/prisma/client.js";
 import prisma from "../lib/prisma.js";
 import IVevRepository from "../models/repositories/IVevRepository.js";
 
 export default class VevRepository implements IVevRepository {
-    private prisma: PrismaClient;
+    private prisma: Pick<PrismaClient, "vev">;
 
-    constructor(prismaClient: PrismaClient = prisma) {
+    constructor(prismaClient: Pick<PrismaClient, "vev"> = prisma) {
         this.prisma = prismaClient;
     }
 
