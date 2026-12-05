@@ -98,6 +98,27 @@ Three years later, on the 16:th of september 2025 vevIT version 4 was deployed a
     ```
    For an existing database, follow the upgrade instructions below instead.
 
+6. Optionally add development data:
+    ```sh
+    npm run db:seed
+    ```
+   Set `NODE_ENV=development` in `server/.env` first. The command only accepts
+   local database hosts and adds 10 users (Alva, Oskar, Maja, Elias, Sofia,
+   Viktor, Nora, Hugo, Linn and Arvid) and 20 past and upcoming vevs. Their
+   shared password is `vevit-demo`; these accounts are for local development
+   only. Rerunning the command adds only missing sample records and does not
+   overwrite existing data.
+
+   To replace all development data with fresh sample data:
+   ```sh
+   npm run db:reseed -- --confirm
+   ```
+   **Warning:** This permanently deletes every user, external account, and
+   vev in the configured database, including records that were not seeded.
+   The deletion and reseeding run in one transaction. It requires
+   `NODE_ENV=development` and a local database host; never use it on a
+   production database, even if that database is local.
+
 ## Usage
 Start the app from the repository root:
 ```sh 
