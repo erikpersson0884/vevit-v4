@@ -9,7 +9,8 @@ const mockPrisma: any = {
         create: vi.fn(),
         update: vi.fn(),
         delete: vi.fn(),
-    }
+    },
+    externalAccount: { findFirst: vi.fn() },
 };
 
 describe('UserService', () => {
@@ -18,6 +19,15 @@ describe('UserService', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         userService = new UserService(mockPrisma); // Now you're passing the mock
+    });
+
+    it('checks whether this user has a Gamma account', async () => {
+        mockPrisma.externalAccount.findFirst.mockResolvedValueOnce({ id: 'external' }).mockResolvedValueOnce(null);
+        expect(await userService.hasExternalAccount('id123', 'gamma')).toBe(true);
+        expect(await userService.hasExternalAccount('id123', 'gamma')).toBe(false);
+        expect(mockPrisma.externalAccount.findFirst).toHaveBeenCalledWith({
+            where: { userId: 'id123', provider: 'gamma' }, select: { id: true },
+        });
     });
 
     it('createUser should create a new user', async () => {

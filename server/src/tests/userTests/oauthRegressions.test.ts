@@ -3,16 +3,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Request, Response } from "express";
 import { createAuthController } from "../../controllers/authController.js";
 import jwt from "jsonwebtoken";
+import { execFileSync } from "node:child_process";
 
 const authService = {
     loginUser: vi.fn(),
     loginWithGamma: vi.fn(),
     linkGammaAccount: vi.fn(),
+    connectGammaAccount: vi.fn(),
 };
 
 beforeEach(() => {
     authService.loginWithGamma.mockResolvedValue({ token: "application-token" });
     authService.linkGammaAccount.mockReset();
+    authService.connectGammaAccount.mockReset();
     vi.stubEnv("JWT_SECRET", "test-secret");
     vi.stubEnv("GAMMA_CLIENT_ID", "test-client");
     vi.stubEnv("GAMMA_CLIENT_SECRET", "test-secret");
@@ -26,6 +29,24 @@ afterEach(() => {
 });
 
 describe("Gamma OAuth", () => {
+    it("requires authentication at both connection endpoints", () => {
+        const script = `
+            import request from "supertest";
+            import app from "./src/app.ts";
+            for (const path of ["/api/auth/gamma/connect", "/api/auth/gamma/connect/confirm"]) {
+                const response = await request(app).post(path).timeout(1500);
+                if (response.status !== 401) throw new Error(path + ": expected 401, got " + response.status);
+            }
+        `;
+        expect(() => execFileSync(process.execPath, ["--loader", "ts-node/esm", "--input-type=module", "-e", script], {
+            cwd: process.cwd(),
+            env: { ...process.env, DATABASE_URL: "postgresql://test:test@localhost:5432/test", JWT_SECRET: "test-secret" },
+            encoding: "utf8",
+            timeout: 10000,
+            stdio: "pipe",
+        })).not.toThrow();
+    }, 15000);
+
     it("includes a state value in the authorization request", async () => {
         const res = { redirect: vi.fn(), cookie: vi.fn(), clearCookie: vi.fn() } as unknown as Response;
         const controller = createAuthController(authService);
@@ -69,6 +90,61 @@ describe("Gamma OAuth", () => {
         expect(res.cookie).not.toHaveBeenCalled();
         await controller.startGammaLogin({ hostname: "192.168.50.200" } as Request, res);
         expect(res.cookie).toHaveBeenCalledWith("vevit_oauth_state", expect.any(String), expect.objectContaining({ httpOnly: true, sameSite: "lax" }));
+    });
+
+    it("binds a connection to the signed-in user and confirms it only for that user", async () => {
+        vi.spyOn(AuthorizationCode.prototype, "generateToken").mockResolvedValue(
+            {} as Awaited<ReturnType<AuthorizationCode["generateToken"]>>,
+        );
+        vi.spyOn(AuthorizationCode.prototype, "userInfo").mockResolvedValue(
+            { sub: "gamma-user", nickname: "different-name" } as unknown as Awaited<ReturnType<AuthorizationCode["userInfo"]>>,
+        );
+        const res = { json: vi.fn(), cookie: vi.fn(), clearCookie: vi.fn(), setHeader: vi.fn(), redirect: vi.fn() } as unknown as Response;
+        const controller = createAuthController(authService);
+        await controller.startGammaConnection({ hostname: "localhost", user: { id: "user-1" } } as unknown as Request, res);
+        const start = vi.mocked(res.json).mock.calls[0][0];
+        const state = new URL(start.url).searchParams.get("state");
+        const stateCookie = String(vi.mocked(res.cookie).mock.calls.find(call => call[0] === "vevit_oauth_state")![1]);
+        expect(stateCookie).toMatch(/^connect\./);
+        expect(jwt.verify(stateCookie.slice("connect.".length), "test-secret")).not.toHaveProperty("userId");
+        vi.mocked(res.cookie).mockClear();
+        await controller.handleGammaCallback({
+            query: { code: "code", state }, headers: { cookie: `vevit_oauth_state=${stateCookie}` },
+        } as unknown as Request, res);
+        expect(res.redirect).toHaveBeenCalledWith("http://localhost:3000/oauth/callback?link=confirm");
+        expect(authService.loginWithGamma).not.toHaveBeenCalled();
+        const pending = String(vi.mocked(res.cookie).mock.calls.find(call => call[0] === "vevit_oauth_link")![1]);
+        const request = (id: string) => ({
+            headers: { cookie: `vevit_oauth_link=${pending}` }, user: { id },
+        } as unknown as Request);
+        await expect(controller.confirmGammaConnection(request("other"), res)).rejects.toThrow(/account that started/i);
+        expect(authService.connectGammaAccount).not.toHaveBeenCalled();
+        await controller.confirmGammaConnection(request("user-1"), res);
+        expect(authService.connectGammaAccount).toHaveBeenCalledWith("user-1", "gamma-user");
+        expect(res.json).toHaveBeenCalledWith({ linked: true });
+        expect(res.clearCookie).toHaveBeenCalledWith("vevit_oauth_link", expect.objectContaining({ path: "/api/auth" }));
+    });
+
+    it("rejects a tampered connection state before contacting Gamma", async () => {
+        const state = "a".repeat(64);
+        const forged = jwt.sign({ purpose: "gamma-connect-state", targetId: "victim", state }, "wrong-secret");
+        const provider = vi.spyOn(AuthorizationCode.prototype, "generateToken");
+        const res = { redirect: vi.fn(), clearCookie: vi.fn() } as unknown as Response;
+        await createAuthController(authService).handleGammaCallback({
+            query: { code: "code", state }, headers: { cookie: `vevit_oauth_state=connect.${forged}` },
+        } as unknown as Request, res);
+        expect(res.redirect).toHaveBeenCalledWith("http://localhost:3000/oauth/callback?error=state");
+        expect(provider).not.toHaveBeenCalled();
+    });
+
+    it("rejects starting a connection on a different frontend origin", async () => {
+        const res = { status: vi.fn().mockReturnThis(), json: vi.fn(), cookie: vi.fn() } as unknown as Response;
+        await createAuthController(authService).startGammaConnection({
+            hostname: "localhost", headers: { origin: "http://localhost:9999" }, user: { id: "user-1" },
+        } as unknown as Request, res);
+        expect(res.status).toHaveBeenCalledWith(409);
+        expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ frontendUrl: "http://localhost:3000" }));
+        expect(res.cookie).not.toHaveBeenCalled();
     });
 
     it("redirects without a token in the URL and transfers it in an HttpOnly cookie", async () => {

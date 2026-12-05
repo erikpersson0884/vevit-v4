@@ -8,12 +8,15 @@ const mocks = vi.hoisted(() => ({
     loginWithGamma: vi.fn(),
     createUser: vi.fn(),
     setShowAuthPopup: vi.fn(),
+    startGammaConnection: vi.fn(),
+    currentUser: null as { id: string; username: string; isAdmin: boolean; gammaConnected: boolean } | null,
 }));
 
 vi.mock("../src/contexts/authContext", () => ({
     useAuthContext: () => ({
-        currentUser: null, showAuthPopup: true,
+        currentUser: mocks.currentUser, showAuthPopup: true,
         login: mocks.login, loginWithGamma: mocks.loginWithGamma,
+        startGammaConnection: mocks.startGammaConnection,
         setShowAuthPopup: mocks.setShowAuthPopup, logout: vi.fn(),
     }),
 }));
@@ -21,9 +24,24 @@ vi.mock("../src/contexts/usersContext", () => ({
     useUsersContext: () => ({ createUser: mocks.createUser }),
 }));
 
-afterEach(() => vi.resetAllMocks());
+afterEach(() => { vi.resetAllMocks(); mocks.currentUser = null; });
 
 describe("login method selection", () => {
+    it("offers Gamma connection from the signed-in profile", async () => {
+        mocks.currentUser = { id: "user-1", username: "Alva", isAdmin: false, gammaConnected: false };
+        mocks.startGammaConnection.mockResolvedValue(undefined);
+        render(<MemoryRouter><AuthPopup /></MemoryRouter>);
+        fireEvent.click(await screen.findByRole("button", { name: /Koppla Gamma-konto/ }));
+        await waitFor(() => expect(mocks.startGammaConnection).toHaveBeenCalledOnce());
+    });
+
+    it("hides Gamma connection for an already linked account", async () => {
+        mocks.currentUser = { id: "user-1", username: "Alva", isAdmin: false, gammaConnected: true };
+        render(<MemoryRouter><AuthPopup /></MemoryRouter>);
+        expect(await screen.findByRole("dialog", { name: "Alva" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /Koppla Gamma-konto/ })).not.toBeInTheDocument();
+    });
+
     it("offers Gamma before showing any credentials and starts Gamma login", () => {
         render(<MemoryRouter><AuthPopup /></MemoryRouter>);
         expect(screen.queryByLabelText("Lösenord")).not.toBeInTheDocument();

@@ -6,6 +6,7 @@ import { IAuthService } from "../models/services/IAuthService.js";
 import { AuthorizationCode } from "gammait";
 import { CustomError } from "../errors/CustomError.js";
 import jwt from "jsonwebtoken";
+import { AuthenticatedRequest } from "../types/AuthenticatedRequest.js";
 
 const { JsonWebTokenError } = jwt;
 
@@ -23,7 +24,7 @@ const jwtSecret = (): string => {
     return secret;
 };
 
-const readLinkRequest = (req: Request): { targetId: string; gammaId: string; username: string } => {
+const readPendingLink = (req: Request, purpose: string): jwt.JwtPayload => {
     const token = cookieValue(req, linkCookie);
     if (!token) throw new CustomError(401, "Account linking session is missing or expired");
     let payload: string | jwt.JwtPayload;
@@ -33,12 +34,22 @@ const readLinkRequest = (req: Request): { targetId: string; gammaId: string; use
         if (error instanceof JsonWebTokenError) throw new CustomError(401, "Account linking session is invalid or expired");
         throw error;
     }
-    if (typeof payload !== "object" || payload.purpose !== "gamma-link" ||
-        typeof payload.targetId !== "string" || typeof payload.gammaId !== "string" ||
-        typeof payload.username !== "string") {
+    if (typeof payload !== "object" || payload.purpose !== purpose ||
+        typeof payload.targetId !== "string" || typeof payload.gammaId !== "string") {
         throw new CustomError(401, "Invalid account linking session");
     }
+    return payload;
+};
+
+const readLinkRequest = (req: Request): { targetId: string; gammaId: string; username: string } => {
+    const payload = readPendingLink(req, "gamma-link");
+    if (typeof payload.username !== "string") throw new CustomError(401, "Invalid account linking session");
     return { targetId: payload.targetId, gammaId: payload.gammaId, username: payload.username };
+};
+
+const readConnectionRequest = (req: Request): { targetId: string; gammaId: string } => {
+    const payload = readPendingLink(req, "gamma-connect");
+    return { targetId: payload.targetId, gammaId: payload.gammaId };
 };
 
 const cookieValue = (req: Request, name: string): string | undefined =>
@@ -97,14 +108,56 @@ export const createAuthController = (authService: IAuthService = defaultAuthServ
         res.redirect(url.toString());
     };
 
+    const startGammaConnection = async (req: Request, res: Response) => {
+        const destination = frontendDestination();
+        if (req.hostname !== destination.hostname || (req.headers?.origin && req.headers.origin !== destination.origin)) {
+            res.status(409).json({ message: "Use the configured frontend address", frontendUrl: destination.origin });
+            return;
+        }
+        const url = new URL(gammaClient().authorizeUrl());
+        const state = randomBytes(32).toString("hex");
+        url.searchParams.set("state", state);
+        const pending = jwt.sign({
+            purpose: "gamma-connect-state",
+            targetId: (req as AuthenticatedRequest).user.id,
+            state,
+        }, jwtSecret(), { expiresIn: "10m" });
+        res.clearCookie(linkCookie, { ...cookieOptions(authPath), sameSite: "strict" });
+        res.clearCookie(exchangeCookie, { ...cookieOptions(exchangePath), sameSite: "strict" });
+        res.cookie(stateCookie, `connect.${pending}`, { ...cookieOptions(callbackPath), maxAge: 10 * 60 * 1000 });
+        res.setHeader("Cache-Control", "no-store");
+        res.json({ url: url.toString() });
+    };
+
     const handleGammaCallback = async (req: Request, res: Response) => {
         const state = req.query.state;
-        const expected = cookieValue(req, stateCookie);
+        const stored = cookieValue(req, stateCookie);
         res.clearCookie(stateCookie, cookieOptions(callbackPath));
+        let expected = stored;
+        let targetId: string | undefined;
+        if (stored?.startsWith("connect.")) {
+            expected = undefined;
+            try {
+                const payload = jwt.verify(stored.slice("connect.".length), jwtSecret(), { algorithms: ["HS256"] });
+                if (typeof payload === "object" && payload.purpose === "gamma-connect-state" &&
+                    typeof payload.targetId === "string" && typeof payload.state === "string") {
+                    expected = payload.state;
+                    targetId = payload.targetId;
+                }
+            } catch (error) {
+                if (!(error instanceof JsonWebTokenError)) throw error;
+            }
+        }
         if (typeof state !== "string" || !expected || !/^[a-f0-9]{64}$/.test(state) ||
             !/^[a-f0-9]{64}$/.test(expected) || !timingSafeEqual(Buffer.from(state), Buffer.from(expected))) {
             const destination = frontendDestination();
             destination.searchParams.set("error", "state");
+            res.redirect(destination.toString());
+            return;
+        }
+        if (req.query.error) {
+            const destination = frontendDestination();
+            destination.searchParams.set("error", "cancelled");
             res.redirect(destination.toString());
             return;
         }
@@ -114,6 +167,14 @@ export const createAuthController = (authService: IAuthService = defaultAuthServ
         const client = gammaClient();
         await client.generateToken(code);
         const profile = await client.userInfo();
+        if (targetId) {
+            const pending = jwt.sign({ purpose: "gamma-connect", targetId, gammaId: profile.sub }, jwtSecret(), { expiresIn: "10m" });
+            res.cookie(linkCookie, pending, { ...cookieOptions(authPath), sameSite: "strict", maxAge: 10 * 60 * 1000 });
+            res.setHeader("Cache-Control", "no-store");
+            destination.searchParams.set("link", "confirm");
+            res.redirect(destination.toString());
+            return;
+        }
         const result = await authService.loginWithGamma(profile.sub, profile);
         if ("token" in result) {
             res.cookie(exchangeCookie, result.token, { ...cookieOptions(exchangePath), sameSite: "strict", maxAge: 60000 });
@@ -150,5 +211,16 @@ export const createAuthController = (authService: IAuthService = defaultAuthServ
         res.json({ token });
     };
 
-    return { login, startGammaLogin, handleGammaCallback, exchangeGammaToken, linkGammaAccount };
+    const confirmGammaConnection = async (req: Request, res: Response) => {
+        const pending = readConnectionRequest(req);
+        if (pending.targetId !== (req as AuthenticatedRequest).user.id) {
+            throw new CustomError(403, "Sign in to the account that started linking");
+        }
+        await authService.connectGammaAccount(pending.targetId, pending.gammaId);
+        res.clearCookie(linkCookie, { ...cookieOptions(authPath), sameSite: "strict" });
+        res.setHeader("Cache-Control", "no-store");
+        res.json({ linked: true });
+    };
+
+    return { login, startGammaLogin, startGammaConnection, handleGammaCallback, exchangeGammaToken, linkGammaAccount, confirmGammaConnection };
 };

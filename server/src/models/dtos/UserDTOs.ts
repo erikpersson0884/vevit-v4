@@ -41,6 +41,7 @@ export const UserResponseSchema = z.object({
 });
 
 export const UserResponseArraySchema = z.array(UserResponseSchema);
+export const CurrentUserResponseSchema = UserResponseSchema.extend({ gammaConnected: z.boolean() });
 
   
 export type UserResponseDTO = z.infer<typeof UserResponseSchema>;

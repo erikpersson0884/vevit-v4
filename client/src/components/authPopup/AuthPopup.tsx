@@ -12,6 +12,7 @@ import vevitLogo from '../../assets/vevit-white.png';
 import itLogo from '../../itlogo.svg';
 
 import { Link } from "react-router-dom";
+import axios from "axios";
 
 const errortextDisplayTime = 5000; // milliseconds
 
@@ -25,12 +26,14 @@ enum PopupType {
 }
 
 const AuthPopup: React.FC = () => {
-    const { login, logout, currentUser, showAuthPopup, setShowAuthPopup, loginWithGamma } = useAuthContext();
+    const { login, logout, currentUser, showAuthPopup, setShowAuthPopup, loginWithGamma, startGammaConnection } = useAuthContext();
     const { createUser } = useUsersContext();
 
     const [ username, setUsername ] = useState(currentUser ? currentUser.username : '');
     const [ password, setPassword ] = useState('');
     const [ errorText, setErrorText ] = useState<string | null>(null);
+    const [ connectionError, setConnectionError ] = useState<string | null>(null);
+    const [ connecting, setConnecting ] = useState(false);
 
     const [popupType, setPopupType] = useState<PopupType>(PopupType.CHOOSE_LOGIN);
 
@@ -79,6 +82,7 @@ const AuthPopup: React.FC = () => {
         setUsername(currentUser ? currentUser.username : '');
         setPassword('');
         setErrorText(null);
+        setConnectionError(null);
         setShowAuthPopup(false);
         if (currentUser) setPopupType(PopupType.PROFILE);
         else setPopupType(PopupType.CHOOSE_LOGIN);
@@ -140,6 +144,23 @@ const AuthPopup: React.FC = () => {
         logout();
         handleClose();
     }
+
+    const handleConnectGamma = async () => {
+        setConnecting(true);
+        setConnectionError(null);
+        try {
+            await startGammaConnection();
+        } catch (error) {
+            console.error("Could not start Gamma account connection");
+            const frontendUrl = axios.isAxiosError(error) && error.response?.status === 409
+                ? error.response.data?.frontendUrl : undefined;
+            setConnectionError(typeof frontendUrl === "string"
+                ? `Öppna ${frontendUrl} och logga in där innan du kopplar Gamma.`
+                : "Det gick inte att starta kopplingen till Gamma. Försök igen.");
+        } finally {
+            setConnecting(false);
+        }
+    };
     
     
     if ( currentUser && popupType === PopupType.PROFILE) {
@@ -160,6 +181,11 @@ const AuthPopup: React.FC = () => {
                     Mina prestationer
                     <span aria-hidden="true">★</span>
                 </button>
+                {!currentUser.gammaConnected && <button type="button" onClick={handleConnectGamma} disabled={connecting}>
+                    Koppla Gamma-konto
+                    <img src={itLogo} alt="" />
+                </button>}
+                {connectionError && <p className="error-message" role="alert">{connectionError}</p>}
                 
                 { currentUser.isAdmin &&
                     <Link to="/user-management">

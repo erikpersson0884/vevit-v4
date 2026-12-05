@@ -126,7 +126,9 @@ Three years later, on the 16:th of september 2025 vevIT version 4 was deployed a
 ## Usage
 When a Gamma nickname matches an existing vevIT username, Gamma sign-in asks
 for that account's vevIT password before linking. Accounts without a vevIT
-password cannot be linked this way.
+password cannot be linked this way. Alternatively, log in to vevIT and choose
+**Koppla Gamma-konto** in the profile popup. A Gamma account already connected
+to another vevIT account cannot be linked or merged.
 
 Start the app from the repository root:
 ```sh 

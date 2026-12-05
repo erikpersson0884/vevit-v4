@@ -37,6 +37,10 @@ declare global {
         isAdmin: boolean;
     }
 
+    interface ICurrentUser extends IUser {
+        gammaConnected: boolean;
+    }
+
     type Role = 'user' | 'admin';
 
     interface IFilterLabelOption<T> {

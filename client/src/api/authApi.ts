@@ -3,6 +3,7 @@ import api from './axiosInstance';
 
 type GammaExchange = { token: string } | { linkRequired: true; username: string };
 let exchangePromise: Promise<GammaExchange> | null = null;
+let connectionPromise: Promise<void> | null = null;
 
 const authApi = {
     login: async (username: string, password: string): Promise<string> => {
@@ -15,6 +16,18 @@ const authApi = {
     },
     loginWithGamma: (): void => {
         window.location.replace("/api/auth/gamma");
+    },
+    startGammaConnection: async (): Promise<void> => {
+        const response = await api.post<{ url: string }>("/auth/gamma/connect");
+        window.location.replace(response.data.url);
+    },
+    confirmGammaConnection: (): Promise<void> => {
+        if (!connectionPromise) {
+            connectionPromise = api.post("/auth/gamma/connect/confirm")
+                .then(() => undefined)
+                .finally(() => { connectionPromise = null; });
+        }
+        return connectionPromise;
     },
     exchangeGammaToken: (): Promise<GammaExchange> => {
         if (!exchangePromise) {

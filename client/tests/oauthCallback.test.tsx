@@ -5,6 +5,7 @@ import OAuthCallback from "../src/pages/OAuthCallback/OAuthCallback";
 const mocks = vi.hoisted(() => ({
     completeGammaLogin: vi.fn(),
     linkGammaAccount: vi.fn(),
+    confirmGammaConnection: vi.fn(),
     navigate: vi.fn(),
     search: "",
 }));
@@ -73,6 +74,33 @@ describe("Gamma callback", () => {
         render(<OAuthCallback />);
         expect(screen.getByText(/Inloggningen har gått ut eller kunde inte verifieras/)).toBeInTheDocument();
         expect(screen.getByRole("link", { name: /försök igen/i })).toHaveAttribute("href", "/");
+        expect(mocks.completeGammaLogin).not.toHaveBeenCalled();
+    });
+
+    it("confirms a signed-in connection and displays success", async () => {
+        mocks.search = "?link=confirm";
+        mocks.confirmGammaConnection.mockResolvedValue({ profileRefreshed: true });
+        render(<OAuthCallback />);
+        expect(await screen.findByRole("status")).toHaveTextContent("Gamma-kontot är nu kopplat");
+        expect(mocks.completeGammaLogin).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole("button", { name: "Klart" }));
+        expect(mocks.navigate).toHaveBeenCalledWith("/", { replace: true });
+    });
+
+    it("reports when linking succeeded but the profile could not be refreshed", async () => {
+        mocks.search = "?link=confirm";
+        mocks.confirmGammaConnection.mockResolvedValue({ profileRefreshed: false });
+        render(<OAuthCallback />);
+        expect(await screen.findByRole("status")).toHaveTextContent("Gamma-kontot är kopplat, men profilen kunde inte uppdateras");
+    });
+
+    it("explains when the Gamma account belongs to another user", async () => {
+        mocks.search = "?link=confirm";
+        mocks.confirmGammaConnection.mockRejectedValue({
+            isAxiosError: true, response: { status: 409 },
+        });
+        render(<OAuthCallback />);
+        expect(await screen.findByRole("status")).toHaveTextContent("redan kopplat till ett annat vevIT-konto");
         expect(mocks.completeGammaLogin).not.toHaveBeenCalled();
     });
 });

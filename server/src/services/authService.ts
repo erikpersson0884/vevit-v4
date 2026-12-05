@@ -43,13 +43,17 @@ class authService implements IAuthService {
         if (!user || !user.password || !await bcrypt.compare(password, user.password)) {
             throw new CustomError(401, "Invalid credentials");
         }
+        await this.connectGammaAccount(user.id, gammaId);
+        return this.signToken(user.id);
+    }
+
+    async connectGammaAccount(userId: string, gammaId: string): Promise<void> {
         const linkedUser = await this.userService.getUserByExternalAccount("gamma", gammaId);
         if (linkedUser) {
-            if (linkedUser.id !== user.id) throw new CustomError(409, "Gamma account is already linked");
-            return this.signToken(user.id);
+            if (linkedUser.id !== userId) throw new CustomError(409, "Gamma account is already linked");
+            return;
         }
-        await this.userService.linkExternalAccount(user.id, "gamma", gammaId);
-        return this.signToken(user.id);
+        await this.userService.linkExternalAccount(userId, "gamma", gammaId);
     }
 }
 

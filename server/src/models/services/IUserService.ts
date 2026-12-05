@@ -12,6 +12,7 @@ export interface IUserService {
     updateUser(id: string, newUsername?: string, newPassword?: string): Promise<IUser | null>;
     deleteUser(id: string): Promise<IUser | null>;
     getUserByExternalAccount(provider: AuthProvider, providerId: string): Promise<IUser | null>;
+    hasExternalAccount(userId: string, provider: AuthProvider): Promise<boolean>;
     linkExternalAccount(userId: string, provider: AuthProvider, providerId: string): Promise<void>;
     createUserWithExternalAccount(provider: AuthProvider, providerId: string, username?: string): Promise<IUser>;
 }

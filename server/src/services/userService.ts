@@ -93,6 +93,13 @@ export class UserService implements IUserService {
     }
 
     // OAuth related methods
+    async hasExternalAccount(userId: string, provider: AuthProvider): Promise<boolean> {
+        return (await this.prisma.externalAccount.findFirst({
+            where: { userId, provider },
+            select: { id: true },
+        })) !== null;
+    }
+
     async getUserByExternalAccount(provider: AuthProvider, providerId: string): Promise<IUser | null> {
         const externalAccount = await this.prisma.externalAccount.findUnique({
             where: {

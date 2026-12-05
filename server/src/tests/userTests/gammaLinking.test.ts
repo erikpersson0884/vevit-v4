@@ -53,6 +53,16 @@ describe("Gamma account linking", () => {
         expect(users.linkExternalAccount).not.toHaveBeenCalled();
     });
 
+    it("connects an authenticated user and rejects a Gamma account belonging to someone else", async () => {
+        const service = createAuthService();
+        await service.connectGammaAccount("existing", "gamma-id");
+        expect(users.linkExternalAccount).toHaveBeenCalledWith("existing", "gamma", "gamma-id");
+        users.linkExternalAccount.mockClear();
+        users.getUserByExternalAccount.mockResolvedValue({ id: "other" });
+        await expect(service.connectGammaAccount("existing", "gamma-id")).rejects.toThrow("already linked");
+        expect(users.linkExternalAccount).not.toHaveBeenCalled();
+    });
+
     it("logs into an already linked Gamma account without looking up its nickname", async () => {
         users.getUserByExternalAccount.mockResolvedValue({ id: "linked" });
         const result = await createAuthService().loginWithGamma("gamma-id", { nickname: "name" });

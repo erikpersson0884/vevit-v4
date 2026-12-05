@@ -1,14 +1,16 @@
-import React, { createContext, useEffect, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useEffect, useContext, useState, useRef, ReactNode } from 'react';
 import authApi from '../api/authApi';
 import userApi from '../api/userApi';
 import { clearAuthToken, setAuthToken } from '../api/axiosInstance';
 
 interface AuthContextType {
-    currentUser: IUser | null;
+    currentUser: ICurrentUser | null;
     isLoggedIn: boolean;
     login: (username: string, password: string) => Promise<boolean>;
     logout: () => void;
     loginWithGamma: () => Promise<boolean>;
+    startGammaConnection: () => Promise<void>;
+    confirmGammaConnection: () => Promise<{ profileRefreshed: boolean }>;
 
     showAuthPopup: boolean;
     setShowAuthPopup: React.Dispatch<React.SetStateAction<boolean>>;
@@ -20,15 +22,18 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-    const [ currentUser, setCurrentUser ] = useState<IUser | null>(null);
+    const [ currentUser, setCurrentUser ] = useState<ICurrentUser | null>(null);
+    const currentUserRequest = useRef(0);
     const [ isLoggedIn, setIsLoggedIn ] = useState<boolean>(!!currentUser);
     const [ showAuthPopup, setShowAuthPopup ] = React.useState(false);
 
     const getCurrentUser = async (): Promise<void> => {
+        const requestId = ++currentUserRequest.current;
         const user = await userApi.getCurrentUser();
         if (!user) throw new Error("Unable to load current user");
-        user.isAdmin = user.role === 'admin';
-        setCurrentUser(user);
+        if (requestId === currentUserRequest.current) {
+            setCurrentUser({ ...user, isAdmin: user.role === 'admin' });
+        }
     }
 
     
@@ -73,6 +78,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     };
 
     const logout = () => {
+        currentUserRequest.current++;
         setCurrentUser(null);
         clearAuthToken();
     };
@@ -91,8 +97,19 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         await getCurrentUser();
     };
 
+    const confirmGammaConnection = async () => {
+        await authApi.confirmGammaConnection();
+        try {
+            await getCurrentUser();
+            return { profileRefreshed: true };
+        } catch (error) {
+            console.error("Gamma was connected, but the profile could not be refreshed", error);
+            return { profileRefreshed: false };
+        }
+    };
+
     return (
-        <AuthContext.Provider value={{ currentUser, isLoggedIn, login, logout, showAuthPopup, setShowAuthPopup, loginWithGamma, setAuthToken, completeGammaLogin, linkGammaAccount }}>
+        <AuthContext.Provider value={{ currentUser, isLoggedIn, login, logout, showAuthPopup, setShowAuthPopup, loginWithGamma, startGammaConnection: authApi.startGammaConnection, confirmGammaConnection, setAuthToken, completeGammaLogin, linkGammaAccount }}>
             {children}
         </AuthContext.Provider>
     );
