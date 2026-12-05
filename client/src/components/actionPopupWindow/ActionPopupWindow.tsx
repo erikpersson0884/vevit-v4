@@ -71,8 +71,8 @@ const ActionPopupWindow: React.FC<ActionPopupWindowProps> = ({
             </div>
 
             <div className='popup-footer'>
-                <button className="popup-button" onClick={onAccept} disabled={acceptButtonDisabled} >{acceptButtonText}</button>
-                <button className="popup-button" onClick={onCancel} >{cancelButtonText}</button>
+                <button className="popup-button popup-button-secondary" onClick={onCancel}>{cancelButtonText}</button>
+                <button className="popup-button popup-button-primary" onClick={onAccept} disabled={acceptButtonDisabled}>{acceptButtonText}</button>
             </div>
 
             {localErrorText && <p className='error-message'>{localErrorText}</p>}

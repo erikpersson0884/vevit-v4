@@ -71,6 +71,7 @@ const UpdateVevPopup: React.FC<UpdateVevPopupProps> = ({onClose}) => {
             <div>
                 <label htmlFor="reason-textarea">Anledning (valfritt):</label>
                 <textarea
+                    id="reason-textarea"
                     placeholder="Anledning (valfritt)"
                     value={reson}
                     onChange={(e) => setReason(e.target.value)}

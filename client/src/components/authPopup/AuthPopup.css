@@ -1,10 +1,14 @@
-
-.auth-popup .link {
-    color: var(--secondary-color) !important;
-
-    cursor: pointer;
+.auth-popup a { text-decoration: none; }
+.auth-popup button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; }
+.auth-popup button img { width: 20px; height: 20px; }
+.auth-popup button.auth-link {
+    display: inline;
+    width: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #6ee7b7;
+    font-weight: 600;
 }
-
-.auth-popup a {
-    text-decoration: none;
-}
+.auth-popup button.auth-link:hover { background: transparent; text-decoration: underline; }
