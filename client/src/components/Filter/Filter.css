@@ -1,43 +1,27 @@
 .filter {
-    cursor: pointer;
-    
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-
-    width: max-content;
-    border: .12rem solid var(--primary-color);
-    border-radius: 5px;
-
-    overflow: hidden;
+    gap: 3px;
+    padding: 4px;
+    border: 1px solid var(--border-color);
+    border-radius: 11px;
+    background: #14191f;
 }
-
-.filter>div {
-    padding: .5rem;
+.filter li { flex: 1; }
+.filter-option {
+    display: block;
+    width: 100%;
+    padding: 9px 13px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #a7b5b9;
+    white-space: nowrap;
+    font-size: 0.82rem;
+    font-weight: 600;
 }
-
-.filter > div:not(:last-child) {
-    border-right: 1px solid var(--primary-color);
-}
-
-
-.filter>.active {
-    background-color: var(--secondary-background-color);
-}
-
-@media screen and (max-width: 600px) {
-    .filter {
-        flex-direction: column;
-    }
-
-    .filter > div:not(:last-child) {
-        border-right: none;
-        border-bottom: 1px solid var(--primary-color);
-    }
-
-    .filter>div {
-        width: 100%;
-        text-align: center;
-    }
-    
+.filter-option:hover { background: #1a2129; color: #eef4f3; }
+.filter-option.active { background: rgba(16, 185, 129, 0.15); color: #64e6b5; }
+@media (max-width: 639px) {
+    .filter { width: 100%; }
+    .filter-option { padding-inline: 8px; }
 }

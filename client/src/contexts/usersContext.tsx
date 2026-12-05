@@ -21,10 +21,10 @@ export const UsersProvider = ({ children }: { children: ReactNode }) => {
     const fetchUsers = async () => {
         try {
             const fetchedUsers = await userApi.fetchUsers();
-            const myUsers: IUser[] = fetchedUsers.map((user: any) => {
-                user.isAdmin = user.role === 'admin';
-                return user;
-            });
+            const myUsers: IUser[] = fetchedUsers.map((user: IUser) => ({
+                ...user,
+                isAdmin: user.role === 'admin',
+            }));
 
             setUsers(myUsers);
             setLoadingUsers(false);
@@ -39,8 +39,8 @@ export const UsersProvider = ({ children }: { children: ReactNode }) => {
 
     const getUserById = (id: string): IUser => {
         const user: IUser | undefined = users.find(user => user.id === id);
-        if (user) return user;
-        else throw new Error(`User with id ${id} not found`);
+        if (!user) throw new Error(`User with id ${id} not found`);
+        else return user;
     }
 
     const createUser = async (username: string, password: string): Promise<boolean> => {
@@ -66,7 +66,7 @@ export const UsersProvider = ({ children }: { children: ReactNode }) => {
 
             await userApi.updateUser(
                 userId,
-                username === user.username ? undefined : username,
+                username === "" || username === user.username ? undefined : username,
                 password === "" ? undefined : password
             );
             fetchUsers(); // Refresh the users list after updating

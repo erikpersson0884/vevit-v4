@@ -1,52 +1,13 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
-
-
 #root {
-    font-family: Inter;
-    font-size: 18px;
-
     display: flex;
     flex-direction: column;
-
-    box-sizing: border-box;
     min-height: 100vh;
-    padding: .3rem;
+    min-height: 100dvh;
 }
-
-
-.no-ul-formatting {
-    list-style-type: none;
-    padding: 0;
-    margin: 0;
-}
-
-.error-message {
-    color: red;
-}
-
-.input-container {
-    display: flex;
-    flex-direction: column;
-    gap: .5rem;
-}
-
-.changed-input {
-    border: 1px solid orange
-}
-
-.close-button {
-    background-color: inherit;
-
-    position: absolute;
-    top: .5rem;
-    right: .5rem;
-
-    box-sizing: border-box;
-    width: fit-content;
-    padding: .2rem;
-    border-radius: 5rem;
-}
-
-.name {
-    text-transform: capitalize;
-}
+.no-ul-formatting { list-style: none; padding: 0; margin: 0; }
+.error-message { color: #fb8e8e; }
+.input-container { display: flex; flex-direction: column; gap: 0.45rem; }
+.changed-input { border-color: #fbbf24; }
+.name { text-transform: capitalize; }
+.link-underline { text-decoration: none; }
+.link-underline:hover { text-decoration: underline; }

@@ -4,17 +4,23 @@
     "description": " The third (and hopfully final) version of the booking applicaiton to book vev in the Sandlådan ",
     "main": "index.js",
     "scripts": {
-        "install": "npm install && cd server && npm install && cd ../client && npm install",
+        "setup": "npm install && npm install --prefix server && npm install --prefix client && npm run prisma:generate",
+        "prisma:generate": "cd server && npx prisma generate",
         
         "server": "cd server && npm run dev",
         "client": "cd client && npm run dev",
-        "dev": "concurrently \"npm run start-database\" \"npm run server\" \"npm run client\"",
+        "dev": "npm run db:up && concurrently -k -n server,client \"npm run server\" \"npm run client\"",
 
-        "start-database": "docker start vevit-v4",
-        "stop-database": "docker stop vevit-v4",
+        "db:up": "docker compose -f docker-compose.dev.yml up -d --wait db",
+        "db:down": "docker compose -f docker-compose.dev.yml down",
+        "db:seed": "npm --prefix server run seed:dev",
+        "db:reseed": "npm --prefix server run seed:reset --",
+        "achievement:award": "npm --prefix server run achievement:award --",
+        "achievement:award-all": "npm --prefix server run achievement:award-all --",
 
         "test-server": "cd server && npm run test",
-        "test": "npm run test-server",
+        "test-client": "cd client && npm run test",
+        "test": "concurrently -n server,client \"npm --prefix server test -- --run\" \"npm --prefix client test -- --run\"",
 
         "build-server": "cd server && npm run build",
         "build-client": "cd client && npm run build",

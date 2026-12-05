@@ -11,10 +11,8 @@ const UpdateVevPopup: React.FC<UpdateVevPopupProps> = ({onClose}) => {
     const { updateVev, selectedVev } = useVevContext();
     const { getUserById } = useUsersContext();
 
-    if (!selectedVev) return null
-
-    const [ winnerId, setWinnerId ] = useState<string>(selectedVev.winnerId || "");
-    const [ reson, setReason ] = useState<string>(selectedVev.reason);
+    const [ winnerId, setWinnerId ] = useState<string>(selectedVev?.winnerId || "");
+    const [ reson, setReason ] = useState<string>(selectedVev?.reason || "");
     const [ errorText, setErrorText ] = useState<string | undefined>(undefined);
 
     useEffect(() => {
@@ -22,12 +20,12 @@ const UpdateVevPopup: React.FC<UpdateVevPopupProps> = ({onClose}) => {
             setWinnerId(selectedVev.winnerId || "");
             setReason(selectedVev.reason || "");
 
-            console.log("selectedVev", selectedVev.date);
         } 
     }, [selectedVev]);
 
 
     const handleUpdate = async () => {
+        if (!selectedVev) return;
         let options = {}
         if (selectedVev.winnerId !== winnerId) options = {...options, winnerId: (winnerId !== "" ? winnerId : null)}
         if (selectedVev.reason !== reson) options = {...options, reason: (reson !== selectedVev.reason ? reson : null)}
@@ -35,7 +33,6 @@ const UpdateVevPopup: React.FC<UpdateVevPopupProps> = ({onClose}) => {
         const success = await updateVev(selectedVev.id, options)
 
         if (success) {
-            selectedVev.winnerId = winnerId;
             handleClose()
         }
         
@@ -74,6 +71,7 @@ const UpdateVevPopup: React.FC<UpdateVevPopupProps> = ({onClose}) => {
             <div>
                 <label htmlFor="reason-textarea">Anledning (valfritt):</label>
                 <textarea
+                    id="reason-textarea"
                     placeholder="Anledning (valfritt)"
                     value={reson}
                     onChange={(e) => setReason(e.target.value)}

@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "passwordIsHashed" BOOLEAN NOT NULL DEFAULT false;

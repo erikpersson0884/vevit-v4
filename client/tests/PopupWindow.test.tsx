@@ -31,8 +31,8 @@ describe('PopupWindow', () => {
 
     it('calls onClose when close icon is clicked', () => {
         render(<PopupWindow {...defaultProps} />);
-        const closeButton = screen.getByRole('button', { name: /close/i });
+        const closeButton = screen.getByRole('button', { name: /stäng/i });
         fireEvent.click(closeButton);
-        expect(defaultProps.onClose).toHaveBeenCalled();
+        expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
     });
 });

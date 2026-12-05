@@ -1,16 +1,19 @@
 import React, { createContext, useEffect, useContext, useState, ReactNode } from 'react';
 import authApi from '../api/authApi';
 import userApi from '../api/userApi';
-import { setAuthToken } from '../api/axiosInstance';
+import { clearAuthToken, setAuthToken } from '../api/axiosInstance';
 
 interface AuthContextType {
     currentUser: IUser | null;
     isLoggedIn: boolean;
     login: (username: string, password: string) => Promise<boolean>;
     logout: () => void;
+    loginWithGamma: () => Promise<boolean>;
 
     showAuthPopup: boolean;
     setShowAuthPopup: React.Dispatch<React.SetStateAction<boolean>>;
+    setAuthToken: (token: string) => void;
+    completeGammaLogin: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -22,6 +25,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     const getCurrentUser = async (): Promise<void> => {
         const user = await userApi.getCurrentUser();
+        if (!user) throw new Error("Unable to load current user");
         user.isAdmin = user.role === 'admin';
         setCurrentUser(user);
     }
@@ -49,7 +53,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             const token: string = await authApi.login(username, password);
             if (token) {
                 setAuthToken(token);
-                getCurrentUser();
+                await getCurrentUser();
                 return true;
             }
         } catch (error: unknown) {
@@ -58,13 +62,28 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         return false;
     };
 
+    const loginWithGamma = async (): Promise<boolean> => {
+        try {
+            authApi.loginWithGamma();
+        } catch (error: unknown) {
+            console.error('Gamma login failed', error);
+        }
+        return false;
+    };
+
     const logout = () => {
         setCurrentUser(null);
-        localStorage.removeItem('authToken'); 
+        clearAuthToken();
+    };
+
+    const completeGammaLogin = async () => {
+        const token = await authApi.exchangeGammaToken();
+        setAuthToken(token);
+        await getCurrentUser();
     };
 
     return (
-        <AuthContext.Provider value={{ currentUser, isLoggedIn, login, logout, showAuthPopup, setShowAuthPopup }}>
+        <AuthContext.Provider value={{ currentUser, isLoggedIn, login, logout, showAuthPopup, setShowAuthPopup, loginWithGamma, setAuthToken, completeGammaLogin }}>
             {children}
         </AuthContext.Provider>
     );

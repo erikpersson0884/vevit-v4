@@ -1,41 +1,25 @@
-import React, { useState } from 'react';
 import './Filter.css';
 
-
-interface FilterProps<T> {
-    options: IFilterOption<T>[];
+interface FilterProps<T extends string> {
+    options: IFilterLabelOption<T>[];
     onFilterChange: (selectedValue: T) => void;
+    activeOption: T;
 }
 
-const Filter: React.FC<FilterProps<any>> = ({ options, onFilterChange }) => {
-    const [chosenOption, setChosenOption] = useState<IFilterOption<any>>(options[0]);
-
-    const handleOptionClick = (clickedOption: IFilterOption<any>) => {
-        // If the clicked option is the current one, cycle to the next
-        if (clickedOption.value === chosenOption.value) {
-            const currentIndex = options.findIndex(option => option.value === chosenOption.value);
-            const nextIndex = (currentIndex + 1) % options.length;
-            setChosenOption(options[nextIndex]);
-            onFilterChange(options[nextIndex].value);
-        } else {
-            setChosenOption(clickedOption);
-            onFilterChange(clickedOption.value);
-        }
-    };
-
-
+const Filter = <T extends string>({ options, onFilterChange, activeOption }: FilterProps<T>) => {
     return (
-        <div className="filter">
+        <ul className="filter no-ul-formatting">
             {options.map((option) => (
-                <div
-                    key={option.value as string}
-                    className={`filter-option ${option.value === chosenOption.value ? "active" : ""}`}
-                    onClick={() => handleOptionClick(option)}
-                >
-                    <p>{option.label}</p>
-                </div>
+                <li key={option.value}>
+                    <button type="button"
+                        className={`filter-option ${option.value === activeOption ? "active" : ""}`}
+                        aria-pressed={option.value === activeOption}
+                        onClick={() => onFilterChange(option.value)}>
+                        {option.label}
+                    </button>
+                </li>
             ))}
-        </div>
+        </ul>
     );
 };
 

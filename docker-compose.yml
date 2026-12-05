@@ -1,4 +1,3 @@
-version: "3.9"
 services:
   backend:
     build:
@@ -7,31 +6,34 @@ services:
     container_name: vevit-backend
     environment:
       - NODE_ENV=production
-      - DATABASE_URL=postgresql://myuser:secretpassword@db:5432/vevit-v4?schema=public
-      - JWT_SECRET=your_jwt_secret
+      - DATABASE_URL=${DATABASE_URL:?DATABASE_URL is required}
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET is required}
+      - GAMMA_CLIENT_ID=${GAMMA_CLIENT_ID:-}
+      - GAMMA_REDIRECT_URI=${GAMMA_REDIRECT_URI:-}
+      - GAMMA_CLIENT_SECRET=${GAMMA_CLIENT_SECRET:-}
+      - frontend_url=${FRONTEND_URL:?FRONTEND_URL is required}
     depends_on:
       db:
         condition: service_healthy
+    restart: unless-stopped
 
   frontend:
     build:
       context: .
       dockerfile: Dockerfile.frontend
-      args:
-        VITE_BASE_URL: http://backend:3001
     container_name: vevit-frontend
     ports:
       - "3000:80"
     depends_on:
       - backend
+    restart: unless-stopped
 
-  # optional: database
   db:
     image: postgres:15
-    restart: always
+    restart: unless-stopped
     environment:
       POSTGRES_USER: myuser
-      POSTGRES_PASSWORD: secretpassword
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: vevit-v4
     volumes:
       - db_data:/var/lib/postgresql/data

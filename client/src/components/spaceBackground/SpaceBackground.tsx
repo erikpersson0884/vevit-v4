@@ -11,9 +11,6 @@ const SpaceBackground: React.FC = () => {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-
     interface Star {
       x: number;
       y: number;
@@ -22,19 +19,22 @@ const SpaceBackground: React.FC = () => {
       delta: number;
     }
 
-    const stars: Star[] = [];
     const STAR_COUNT = 150;
+    let stars: Star[] = [];
 
-    for (let i = 0; i < STAR_COUNT; i++) {
-      stars.push({
+    const handleResize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      stars = Array.from({ length: STAR_COUNT }, () => ({
         x: Math.random() * canvas.width,
         y: Math.random() * canvas.height,
         radius: Math.random() * 1.2 + 0.2,
         alpha: Math.random(),
         delta: Math.random() * 0.02,
-      });
-    }
+      }));
+    };
 
+    let frameId: number;
     const drawStars = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       stars.forEach((star) => {
@@ -44,23 +44,25 @@ const SpaceBackground: React.FC = () => {
         ctx.fill();
 
         star.alpha += star.delta;
-        if (star.alpha > 1 || star.alpha < 0) star.delta *= -1;
+        if (star.alpha > 1 || star.alpha < 0) {
+          star.alpha = Math.max(0, Math.min(1, star.alpha));
+          star.delta *= -1;
+        }
       });
-      requestAnimationFrame(drawStars);
+      frameId = requestAnimationFrame(drawStars);
     };
 
+    handleResize();
     drawStars();
 
-    const handleResize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-
     window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    return () => {
+      cancelAnimationFrame(frameId);
+      window.removeEventListener("resize", handleResize);
+    };
   }, []);
 
-  return <canvas ref={canvasRef} />;
+  return <canvas ref={canvasRef} className="space-background" aria-hidden="true" />;
 };
 
 export default SpaceBackground;
